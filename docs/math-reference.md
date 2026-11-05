@@ -55,7 +55,6 @@ Companion to `docs/repository-design.md`. Where that doc lays out the file tree,
 - Eigenvalues: Eₙ = n²π²ħ²/(2mL²)
 - General time-dependent solution as a superposition: Ψ(x,t) = Σ cₙ ψₙ(x) e^(−iEₙt/ħ)
 - ⟨x⟩, ⟨p⟩, ⟨x²⟩, ⟨p²⟩ for both stationary states and superpositions (revival times, etc.)
-- **Status: fully implemented** — see `src/qmkit/analytic/infinite_well.py`, `tests/test_analytic.py`, `notebooks/01_infinite_square_well.ipynb`
 
 ## analytic/infinite_well_3d.py
 

@@ -40,9 +40,42 @@ pytest
 jupyter lab
 ```
 
+## What's in it
+
+| Area | Highlights |
+| --- | --- |
+| `analytic` | infinite well (1D/3D, degeneracies), harmonic oscillator (ladder algebra, coherent states), finite well, delta potential, step/barrier tunneling, hydrogen-like atoms, angular momentum + Clebsch-Gordan, rigid rotor spectra |
+| `numerical` | finite-difference and Numerov shooting eigensolvers, sinc-DVR and oscillator-basis spectral methods, Crank-Nicolson and split-step Fourier propagation, variational / Rayleigh-Ritz |
+| `perturbation` | non-degenerate and degenerate time-independent theory, first-order transition amplitudes, Fermi's golden rule, Rabi oscillations |
+| `scattering` | Born approximation (Yukawa, Rutherford), partial waves with numerical phase shifts, optical theorem, Breit-Wigner resonances |
+| `semiclassical` | WKB quantization and tunneling, Bohr-Sommerfeld |
+| `many_body` | (anti)symmetrized states, exchange force, Slater determinants, Bell states, Schmidt decomposition, entanglement measures |
+| `core` | operators, uncertainty, probability current, density matrices / partial trace, position-momentum FFT, symmetry operators, sympy derivation helpers |
+| `potentials` | harmonic/anharmonic, Coulomb/Yukawa, Morse, Kronig-Penney, square wells, custom builders |
+| `visualization` | level diagrams, states-in-potential plots, radial densities, wavepacket and Rabi animations, Bloch sphere |
+
+Functions take SI units by default. Functions that depend on hbar accept an
+`hbar=` keyword, so natural units (hbar = m = 1) work by passing `hbar=1.0`.
+The exception is `hydrogen_atom`, whose energies are in joules; its
+wavefunctions take a `bohr_radius=` keyword instead.
+
+## Quick example
+
+```python
+from qmkit.numerical import finite_difference
+from qmkit.numerical.utils import interior_grid
+
+x, _ = interior_grid(-10, 10, 2000)
+energies, states = finite_difference.solve(x, 0.5 * x**2, mass=1.0, n_states=4, hbar=1.0)
+print(energies)  # ~[0.5, 1.5, 2.5, 3.5]
+```
+
 ## Status
 
-Actively under construction. `qmkit.analytic.infinite_well` is the first
-fully worked module (formulas + tests + notebook) -- everything else in
-`src/qmkit/` is scaffolded with docstrings describing what it will implement
-next.
+All modules in the design doc are implemented. The test suite checks
+analytic formulas against textbook values and checks every numerical method
+for convergence to the matching analytic result. Each notebook in
+`notebooks/` walks through one topic.
+
+Out of scope for now (possible future extensions): open quantum systems,
+second quantization, relativistic corrections.

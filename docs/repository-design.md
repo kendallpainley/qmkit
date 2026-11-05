@@ -1,6 +1,6 @@
 # QM Project — Repository Design
 
-Status: **approved design, not yet scaffolded**. Scope: undergrad + grad topics, non-relativistic, closed-system QM (no open-systems/decoherence, second quantization, or relativistic corrections — revisit later if wanted). Package name: **`qmkit`**.
+Status: **implemented**. Scope: undergrad + grad topics, non-relativistic, closed-system QM (no open-systems/decoherence, second quantization, or relativistic corrections — revisit later if wanted). Package name: **`qmkit`**.
 
 ## Philosophy
 
@@ -123,6 +123,7 @@ Numerical methods: finite-difference discretization + diagonalization, shooting 
 
 - [x] Design approved
 - [x] Repository scaffolded (this file's tree, generated with stub modules + one fully worked example)
-- [ ] `infinite_well.py` is fully implemented (module + notebook + test) — everything else in `src/qmkit/` is a stub awaiting implementation
-- [ ] Remaining modules filled in one at a time
-- [ ] Pushed to GitHub
+- [x] `infinite_well.py` fully implemented (module + notebook + test)
+- [x] Remaining modules implemented, each with tests against analytic/textbook results
+- [x] Notebooks 01–12 written
+- [x] Pushed to GitHub
