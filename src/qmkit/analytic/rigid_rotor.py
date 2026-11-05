@@ -7,6 +7,7 @@ Key formulas (see docs/math-reference.md for full derivations):
 Electric-dipole selection rule: Delta J = +/-1, so absorption lines sit at
 E_{J+1} - E_J = 2B(J+1) with B = hbar^2 / (2I) -- evenly spaced by 2B.
 """
+
 import numpy as np
 
 from qmkit.constants import BOLTZMANN, HBAR, PLANCK_H, SPEED_OF_LIGHT
@@ -19,12 +20,12 @@ def reduced_mass(m1: float, m2: float) -> float:
 
 def moment_of_inertia(m1: float, m2: float, bond_length: float) -> float:
     """I = mu r^2 for a diatomic with atomic masses m1, m2 and bond length r."""
-    return reduced_mass(m1, m2) * bond_length ** 2
+    return reduced_mass(m1, m2) * bond_length**2
 
 
 def rotational_constant(inertia: float, hbar: float = HBAR) -> float:
     """B = hbar^2 / (2I), in joules."""
-    return hbar ** 2 / (2 * inertia)
+    return hbar**2 / (2 * inertia)
 
 
 def rotational_constant_wavenumber(inertia: float) -> float:

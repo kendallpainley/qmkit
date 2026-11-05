@@ -4,6 +4,7 @@ Two-particle entangled states, Bell states, and Schmidt decomposition.
 Bipartite pure states are vectors in the np.kron(A, B) ordering, i.e.
 psi[i * d_B + j] is the amplitude of |i>_A |j>_B.
 """
+
 import numpy as np
 
 _s = 1 / np.sqrt(2)

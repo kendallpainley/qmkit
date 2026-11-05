@@ -9,6 +9,7 @@ the off-diagonals. The grid holds interior points only: psi vanishes one
 step beyond each end (see `qmkit.numerical.utils.interior_grid`).
 Eigenvalues converge to the continuum ones as O(dx^2).
 """
+
 import numpy as np
 from scipy.linalg import eigh_tridiagonal
 
@@ -23,7 +24,7 @@ def hamiltonian_diagonals(
     """Return (diagonal, off_diagonal) of the tridiagonal finite-difference Hamiltonian."""
     dx = grid_spacing(x)
     V = validate_potential(x, V)
-    t = hbar ** 2 / (2 * mass * dx ** 2)
+    t = hbar**2 / (2 * mass * dx**2)
     diag = 2 * t + V
     off = -t * np.ones(len(x) - 1)
     return diag, off

@@ -10,6 +10,7 @@ Matrix representations are given in the truncated number basis
 {|0>, ..., |n_max - 1>}; matrix elements near the truncation edge are
 therefore inexact (e.g. [a, a_dagger] = 1 fails in the last diagonal entry).
 """
+
 import numpy as np
 from scipy.special import gammaln
 
@@ -43,7 +44,7 @@ def wavefunction(
     ell = characteristic_length(mass, omega, hbar)
     xi = np.asarray(x) / ell
     psi_prev = np.zeros_like(xi, dtype=float)
-    psi = np.exp(-xi ** 2 / 2) / (np.pi ** 0.25 * np.sqrt(ell))
+    psi = np.exp(-(xi**2) / 2) / (np.pi**0.25 * np.sqrt(ell))
     for k in range(n):
         psi_prev, psi = psi, np.sqrt(2 / (k + 1)) * xi * psi - np.sqrt(k / (k + 1)) * psi_prev
     return psi
@@ -92,7 +93,7 @@ def coherent_state_coefficients(alpha: complex, n_max: int) -> np.ndarray:
         c = np.zeros(n_max, dtype=complex)
         c[0] = 1.0
         return c
-    log_mag = -abs(alpha) ** 2 / 2 + n * np.log(abs(alpha)) - 0.5 * gammaln(n + 1)
+    log_mag = -(abs(alpha) ** 2) / 2 + n * np.log(abs(alpha)) - 0.5 * gammaln(n + 1)
     return np.exp(log_mag) * np.exp(1j * n * np.angle(alpha))
 
 
@@ -112,8 +113,8 @@ def coherent_state(
     ell = characteristic_length(mass, omega, hbar)
     xi = np.asarray(x) / ell
     a_t = alpha * np.exp(-1j * omega * t)
-    exponent = -xi ** 2 / 2 + np.sqrt(2) * a_t * xi - a_t ** 2 / 2 - abs(alpha) ** 2 / 2
-    return np.exp(exponent - 0.5j * omega * t) / (np.pi ** 0.25 * np.sqrt(ell))
+    exponent = -(xi**2) / 2 + np.sqrt(2) * a_t * xi - a_t**2 / 2 - abs(alpha) ** 2 / 2
+    return np.exp(exponent - 0.5j * omega * t) / (np.pi**0.25 * np.sqrt(ell))
 
 
 def coherent_state_mean_position(

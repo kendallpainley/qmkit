@@ -10,6 +10,7 @@ treated as infinitely heavy (pass a reduced-mass-corrected `bohr_radius`
 to include recoil). Angles follow the physics convention: theta is the
 polar angle, phi the azimuth.
 """
+
 import numpy as np
 from scipy import special
 from scipy.special import gammaln
@@ -30,7 +31,7 @@ def energy(n: int, Z: int = 1) -> float:
     """Bohr energy E_n = -Z^2 Ry / n^2, in joules."""
     if n < 1:
         raise ValueError("n must be >= 1")
-    return -Z ** 2 * RYDBERG_ENERGY_EV * ELECTRON_VOLT / n ** 2
+    return -(Z**2) * RYDBERG_ENERGY_EV * ELECTRON_VOLT / n**2
 
 
 def transition_energy(n_upper: int, n_lower: int, Z: int = 1) -> float:
@@ -54,9 +55,15 @@ def radial_wavefunction(
     """
     _check_quantum_numbers(n, l)
     rho = 2 * Z * np.asarray(r, dtype=float) / (n * bohr_radius)
-    log_norm = 0.5 * (3 * np.log(2 * Z / (n * bohr_radius))
-                      + gammaln(n - l) - np.log(2 * n) - gammaln(n + l + 1))
-    return np.exp(log_norm) * np.exp(-rho / 2) * rho ** l * special.eval_genlaguerre(n - l - 1, 2 * l + 1, rho)
+    log_norm = 0.5 * (
+        3 * np.log(2 * Z / (n * bohr_radius)) + gammaln(n - l) - np.log(2 * n) - gammaln(n + l + 1)
+    )
+    return (
+        np.exp(log_norm)
+        * np.exp(-rho / 2)
+        * rho**l
+        * special.eval_genlaguerre(n - l - 1, 2 * l + 1, rho)
+    )
 
 
 def radial_probability_density(
@@ -64,7 +71,7 @@ def radial_probability_density(
 ) -> np.ndarray:
     """P(r) = r^2 |R_nl(r)|^2 -- probability per unit radius."""
     r = np.asarray(r, dtype=float)
-    return r ** 2 * radial_wavefunction(r, n, l, Z, bohr_radius) ** 2
+    return r**2 * radial_wavefunction(r, n, l, Z, bohr_radius) ** 2
 
 
 def spherical_harmonic(l: int, m: int, theta: np.ndarray, phi: np.ndarray) -> np.ndarray:
@@ -77,8 +84,14 @@ def spherical_harmonic(l: int, m: int, theta: np.ndarray, phi: np.ndarray) -> np
 
 
 def wavefunction(
-    r: np.ndarray, theta: np.ndarray, phi: np.ndarray,
-    n: int, l: int, m: int, Z: int = 1, bohr_radius: float = BOHR_RADIUS,
+    r: np.ndarray,
+    theta: np.ndarray,
+    phi: np.ndarray,
+    n: int,
+    l: int,
+    m: int,
+    Z: int = 1,
+    bohr_radius: float = BOHR_RADIUS,
 ) -> np.ndarray:
     """Full eigenfunction psi_nlm(r, theta, phi) = R_nl(r) Y_l^m(theta, phi)."""
     _check_quantum_numbers(n, l, m)
@@ -88,16 +101,16 @@ def wavefunction(
 def expectation_r(n: int, l: int, Z: int = 1, bohr_radius: float = BOHR_RADIUS) -> float:
     """<r> = (a / 2Z) [3 n^2 - l(l+1)]."""
     _check_quantum_numbers(n, l)
-    return bohr_radius / (2 * Z) * (3 * n ** 2 - l * (l + 1))
+    return bohr_radius / (2 * Z) * (3 * n**2 - l * (l + 1))
 
 
 def expectation_inverse_r(n: int, Z: int = 1, bohr_radius: float = BOHR_RADIUS) -> float:
     """<1/r> = Z / (n^2 a), independent of l (consistent with the virial theorem)."""
     if n < 1:
         raise ValueError("n must be >= 1")
-    return Z / (n ** 2 * bohr_radius)
+    return Z / (n**2 * bohr_radius)
 
 
 def degeneracy(n: int) -> int:
     """Number of (l, m) states sharing E_n, ignoring spin: n^2."""
-    return n ** 2
+    return n**2

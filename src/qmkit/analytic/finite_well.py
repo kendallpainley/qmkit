@@ -14,6 +14,7 @@ which are solved here in the pole-free forms
 There are 1 + floor(2 z0 / pi) bound states; as V0 -> inf they approach the
 infinite-well levels (measured from the bottom).
 """
+
 import numpy as np
 
 from qmkit.constants import HBAR
@@ -32,7 +33,7 @@ def num_bound_states(width: float, depth: float, mass: float, hbar: float = HBAR
 
 def _z_roots(z0: float) -> tuple[np.ndarray, np.ndarray]:
     def s(z):
-        return np.sqrt(max(z0 ** 2 - z ** 2, 0.0))
+        return np.sqrt(max(z0**2 - z**2, 0.0))
 
     def even(z):
         return z * np.sin(z) - s(z) * np.cos(z)

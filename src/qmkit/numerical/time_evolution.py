@@ -12,8 +12,12 @@ Key formulas (see docs/math-reference.md for full derivations):
   Spectrally accurate in space, O(dt^2) in time; boundaries are periodic,
   so keep the grid wide enough that the packet never reaches the edges.
 
-Both propagators return (times, psi_t) with psi_t of shape (n_saved, len(x)).
+Both propagators return (times, psi_t) with psi_t of shape (n_saved, len(x)),
+and check norm conservation automatically (a RuntimeWarning on drift).
 """
+
+import warnings
+
 import numpy as np
 from scipy.linalg import solve_banded
 
@@ -30,13 +34,14 @@ def gaussian_wavepacket(
     (so Delta x = sigma) and mean momentum p0.
     """
     x = np.asarray(x)
-    return ((2 * np.pi * sigma ** 2) ** -0.25
-            * np.exp(-((x - x0) ** 2) / (4 * sigma ** 2) + 1j * p0 * x / hbar))
+    return (2 * np.pi * sigma**2) ** -0.25 * np.exp(
+        -((x - x0) ** 2) / (4 * sigma**2) + 1j * p0 * x / hbar
+    )
 
 
 def free_gaussian_width(t: float, sigma: float, mass: float, hbar: float = HBAR) -> float:
     """Analytic spread of a free Gaussian packet: sigma(t) = sigma sqrt(1 + (hbar t / 2 m sigma^2)^2)."""
-    return sigma * np.sqrt(1 + (hbar * t / (2 * mass * sigma ** 2)) ** 2)
+    return sigma * np.sqrt(1 + (hbar * t / (2 * mass * sigma**2)) ** 2)
 
 
 def norm(psi: np.ndarray, dx: float) -> float:
@@ -48,6 +53,22 @@ def _save_indices(n_steps: int, save_every: int) -> set[int]:
     return set(range(0, n_steps + 1, save_every)) | {n_steps}
 
 
+def _check_norm(method: str, psi0: np.ndarray, psi: np.ndarray, tol: float | None) -> None:
+    # Both propagators are unitary, so any norm drift beyond round-off means
+    # something is wrong (a complex V, NaNs from a too-large dt, etc.).
+    if tol is None:
+        return
+    n0, n1 = np.vdot(psi0, psi0).real, np.vdot(psi, psi).real
+    drift = abs(n1 - n0) / n0 if n0 else abs(n1)
+    if not drift <= tol:  # also catches NaN
+        warnings.warn(
+            f"{method}: norm changed by a relative {drift:.2e} (tolerance {tol:.0e}); "
+            "check V is real and dt is small enough, or pass norm_tolerance=None",
+            RuntimeWarning,
+            stacklevel=3,
+        )
+
+
 def crank_nicolson(
     psi0: np.ndarray,
     x: np.ndarray,
@@ -57,8 +78,12 @@ def crank_nicolson(
     n_steps: int,
     hbar: float = HBAR,
     save_every: int = 1,
+    norm_tolerance: float | None = 1e-8,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Propagate `psi0` for `n_steps` steps of size `dt` with Crank-Nicolson."""
+    """
+    Propagate `psi0` for `n_steps` steps of size `dt` with Crank-Nicolson.
+    Warns if the norm drifts by more than `norm_tolerance` (None disables).
+    """
     diag, off = hamiltonian_diagonals(x, V, mass, hbar)
     c = 1j * dt / (2 * hbar)
     # banded form of A = 1 + c H for solve_banded((1, 1), ...)
@@ -78,6 +103,7 @@ def crank_nicolson(
         if step in keep:
             times.append(step * dt)
             saved.append(psi.copy())
+    _check_norm("crank_nicolson", saved[0], psi, norm_tolerance)
     return np.array(times), np.array(saved)
 
 
@@ -90,12 +116,16 @@ def split_step(
     n_steps: int,
     hbar: float = HBAR,
     save_every: int = 1,
+    norm_tolerance: float | None = 1e-8,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Propagate `psi0` with the split-step Fourier method (periodic boundaries)."""
+    """
+    Propagate `psi0` with the split-step Fourier method (periodic boundaries).
+    Warns if the norm drifts by more than `norm_tolerance` (None disables).
+    """
     grid_spacing(x)  # validates uniformity
     p = momentum_grid(x, hbar)
     half_potential = np.exp(-1j * np.asarray(V) * dt / (2 * hbar))
-    kinetic = np.exp(-1j * p ** 2 * dt / (2 * mass * hbar))
+    kinetic = np.exp(-1j * p**2 * dt / (2 * mass * hbar))
 
     psi = np.asarray(psi0, dtype=complex).copy()
     keep = _save_indices(n_steps, save_every)
@@ -105,6 +135,7 @@ def split_step(
         if step in keep:
             times.append(step * dt)
             saved.append(psi.copy())
+    _check_norm("split_step", saved[0], psi, norm_tolerance)
     return np.array(times), np.array(saved)
 
 

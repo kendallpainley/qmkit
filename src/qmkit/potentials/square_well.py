@@ -1,6 +1,7 @@
 """
 Infinite and finite square well potential functions.
 """
+
 import numpy as np
 
 

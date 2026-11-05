@@ -6,6 +6,7 @@ Key formulas (see docs/math-reference.md for full derivations):
 
 `lengths` is always a 3-tuple (Lx, Ly, Lz).
 """
+
 import itertools
 
 import numpy as np
@@ -21,22 +22,33 @@ def energy(
     if min(nx, ny, nz) < 1:
         raise ValueError("quantum numbers must be positive integers (>= 1)")
     Lx, Ly, Lz = lengths
-    return (hbar ** 2 * np.pi ** 2 / (2 * mass)) * (nx ** 2 / Lx ** 2 + ny ** 2 / Ly ** 2 + nz ** 2 / Lz ** 2)
+    return (hbar**2 * np.pi**2 / (2 * mass)) * (nx**2 / Lx**2 + ny**2 / Ly**2 + nz**2 / Lz**2)
 
 
 def wavefunction(
-    x: np.ndarray, y: np.ndarray, z: np.ndarray,
-    nx: int, ny: int, nz: int, lengths: tuple[float, float, float],
+    x: np.ndarray,
+    y: np.ndarray,
+    z: np.ndarray,
+    nx: int,
+    ny: int,
+    nz: int,
+    lengths: tuple[float, float, float],
 ) -> np.ndarray:
     """psi(x, y, z) = psi_nx(x) psi_ny(y) psi_nz(z); broadcasts like numpy (e.g. meshgrid inputs)."""
     Lx, Ly, Lz = lengths
-    return (infinite_well.wavefunction(np.asarray(x), nx, Lx)
-            * infinite_well.wavefunction(np.asarray(y), ny, Ly)
-            * infinite_well.wavefunction(np.asarray(z), nz, Lz))
+    return (
+        infinite_well.wavefunction(np.asarray(x), nx, Lx)
+        * infinite_well.wavefunction(np.asarray(y), ny, Ly)
+        * infinite_well.wavefunction(np.asarray(z), nz, Lz)
+    )
 
 
 def energy_levels(
-    lengths: tuple[float, float, float], mass: float, n_max: int = 6, rtol: float = 1e-9, hbar: float = HBAR
+    lengths: tuple[float, float, float],
+    mass: float,
+    n_max: int = 6,
+    rtol: float = 1e-9,
+    hbar: float = HBAR,
 ) -> list[tuple[float, list[tuple[int, int, int]]]]:
     """
     Distinct energy levels from all (nx, ny, nz) with each n <= n_max, as a

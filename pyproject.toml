@@ -18,7 +18,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=7.4"]
+dev = ["pytest>=7.4", "ruff>=0.15"]
 notebooks = ["jupyter>=1.0", "ipykernel>=6.25", "ipywidgets>=8.1"]
 
 [tool.setuptools.packages.find]
@@ -26,3 +26,23 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+# E/W: style errors, F: real bugs (unused/undefined names), I: import order,
+# B: common bug patterns, UP: modern Python syntax, NPY: numpy pitfalls
+select = ["E", "W", "F", "I", "B", "UP", "NPY"]
+ignore = [
+    "E741", # physics uses `l` for angular momentum quantum numbers on purpose
+    "E501", # line length is handled by `ruff format`; long docstrings are fine
+    "B905", # zip(strict=...) adds noise without catching real bugs here
+]
+
+[tool.ruff.lint.per-file-ignores]
+# tests import each module at the top of its own section
+"tests/*.py" = ["E402"]
+# notebooks: imports mid-file, bare expressions for display, inline lambdas
+"notebooks/*.ipynb" = ["E402", "B018", "E731", "B023"]

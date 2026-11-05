@@ -2,10 +2,12 @@
 Tests for qmkit.numerical modules: each solver is driven toward a case with
 a known analytic answer and checked for convergence, not just that it runs.
 """
+
 import numpy as np
 import pytest
 
-from qmkit.analytic import finite_well, harmonic_oscillator as ho, infinite_well
+from qmkit.analytic import finite_well, infinite_well
+from qmkit.analytic import harmonic_oscillator as ho
 from qmkit.constants import ELECTRON_MASS
 from qmkit.numerical import finite_difference, shooting_method
 from qmkit.numerical.utils import interior_grid
@@ -84,24 +86,50 @@ def test_finite_well_potential_matches_centered_well():
     width, depth = 2.0, 12.5
     x = np.array([-1.5, -0.9, 0.0, 0.9, 1.5])
     # potentials.finite_well spans [0, width]; shifting by width/2 centers it
-    assert finite_well_potential(x + width / 2, width, depth) == pytest.approx([0, -depth, -depth, -depth, 0])
+    assert finite_well_potential(x + width / 2, width, depth) == pytest.approx(
+        [0, -depth, -depth, -depth, 0]
+    )
 
 
 # --- time evolution ---
 
+import warnings
+
 from qmkit.numerical import time_evolution as te
-from qmkit.numerical.utils import uniform_grid
+from qmkit.numerical.utils import eigensolve, uniform_grid
+
+
+def test_eigensolve_layout_matches_finite_difference_solver():
+    x, dx = interior_grid(-8, 8, 400)
+    V = harmonic(x, 1.0, 1.0)
+    E_ref, states_ref = finite_difference.solve(x, V, 1.0, n_states=5, hbar=1.0)
+    E, states = eigensolve(finite_difference.hamiltonian(x, V, 1.0, hbar=1.0), 5, dx=dx)
+    assert states.shape == (5, len(x))
+    assert E == pytest.approx(E_ref)
+    assert states == pytest.approx(states_ref, abs=1e-8)
+
+
+def test_eigensolve_generalized_and_validation():
+    H = np.array([[2.0, 0.5], [0.5, 1.0]])
+    S = np.array([[1.0, 0.2], [0.2, 1.0]])
+    E, c = eigensolve(H, overlap=S)
+    for e, v in zip(E, c):
+        assert H @ v == pytest.approx(e * S @ v)
+    with pytest.raises(ValueError):
+        eigensolve(H, 3)
 
 
 def test_free_packet_spreading_split_step():
     x, dx = uniform_grid(-60, 60, 4096)
     sigma, p0 = 1.0, 2.0
     psi0 = te.gaussian_wavepacket(x, -10, sigma, p0, hbar=1.0)
-    times, psi_t = te.split_step(psi0, x, np.zeros_like(x), 1.0, 0.01, 500, hbar=1.0, save_every=500)
+    times, psi_t = te.split_step(
+        psi0, x, np.zeros_like(x), 1.0, 0.01, 500, hbar=1.0, save_every=500
+    )
     psi = psi_t[-1]
     prob = np.abs(psi) ** 2 * dx
     mean = np.sum(x * prob)
-    width = np.sqrt(np.sum(x ** 2 * prob) - mean ** 2)
+    width = np.sqrt(np.sum(x**2 * prob) - mean**2)
     assert te.norm(psi, dx) == pytest.approx(1.0, abs=1e-10)
     assert mean == pytest.approx(-10 + p0 * times[-1], abs=1e-6)
     assert width == pytest.approx(te.free_gaussian_width(times[-1], sigma, 1.0, hbar=1.0), rel=1e-6)
@@ -116,6 +144,21 @@ def test_crank_nicolson_conserves_norm_and_matches_split_step():
     assert te.norm(cn[-1], dx) == pytest.approx(te.norm(psi0, dx), abs=1e-10)
     # remaining difference is the O(dx^2) error of the finite-difference H in Crank-Nicolson
     assert np.abs(cn[-1]) ** 2 == pytest.approx(np.abs(ss[-1]) ** 2, abs=1e-3)
+
+
+def test_propagators_warn_when_norm_is_not_conserved():
+    x, _ = uniform_grid(-20, 20, 512)
+    psi0 = te.gaussian_wavepacket(x, 0.0, 1.0, 0.0, hbar=1.0)
+    V = harmonic(x, 1.0, 1.0)
+    absorbing = V - 0.5j  # a complex V is non-unitary on purpose (split-step accepts it)
+    with pytest.warns(RuntimeWarning, match="norm changed"):
+        te.split_step(psi0, x, absorbing, 1.0, 0.01, 50, hbar=1.0)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        te.split_step(psi0, x, absorbing, 1.0, 0.01, 50, hbar=1.0, norm_tolerance=None)
+        # a real V conserves the norm to round-off, so both stay silent
+        te.split_step(psi0, x, V, 1.0, 0.01, 50, hbar=1.0)
+        te.crank_nicolson(psi0, x, V, 1.0, 0.01, 50, hbar=1.0)
 
 
 def test_oscillator_packet_follows_classical_motion():
@@ -147,7 +190,7 @@ from qmkit.numerical import spectral_methods, variational
 def test_variational_gaussian_bounds_quartic_ground_state():
     # H = p^2/2 + x^4; exact E0 = 0.667986, best Gaussian gives 0.681420
     x, _ = interior_grid(-6, 6, 4000)
-    E, (a,) = variational.optimize(lambda x, a: np.exp(-a * x ** 2), [1.0], x, x ** 4, 1.0, hbar=1.0)
+    E, (a,) = variational.optimize(lambda x, a: np.exp(-a * x**2), [1.0], x, x**4, 1.0, hbar=1.0)
     assert E > 0.667986
     assert E == pytest.approx(0.681420, rel=1e-4)
     # E(a) = a/2 + 3/(16 a^2) is minimized at a = (3/4)^(1/3)
@@ -161,7 +204,9 @@ def test_rayleigh_ritz_box_basis_gives_converging_upper_bounds():
     V = harmonic(x, 1.0, 1.0)
     previous = np.inf
     for n_basis in (6, 12, 24):
-        basis = np.array([infinite_well.wavefunction(x + L / 2, n, L) for n in range(1, n_basis + 1)])
+        basis = np.array(
+            [infinite_well.wavefunction(x + L / 2, n, L) for n in range(1, n_basis + 1)]
+        )
         E, _ = variational.rayleigh_ritz(basis, x, V, 1.0, hbar=1.0)
         # an upper bound up to the O(dx^2) error of the gradient-based kinetic term
         assert E[0] >= 0.5 - 1e-5
@@ -183,13 +228,17 @@ def test_sinc_dvr_converges_much_faster_than_finite_difference():
 
 def test_oscillator_basis_reproduces_anharmonic_levels():
     lam = 0.1
-    E_ho, _ = spectral_methods.oscillator_basis_solve(lambda x: 0.5 * x ** 2 + lam * x ** 4, 60, 1.0, 1.0, n_states=4, hbar=1.0)
+    E_ho, _ = spectral_methods.oscillator_basis_solve(
+        lambda x: 0.5 * x**2 + lam * x**4, 60, 1.0, 1.0, n_states=4, hbar=1.0
+    )
     x, _ = interior_grid(-8, 8, 200)
-    E_dvr, _ = spectral_methods.sinc_dvr(x, 0.5 * x ** 2 + lam * x ** 4, 1.0, n_states=4, hbar=1.0)
+    E_dvr, _ = spectral_methods.sinc_dvr(x, 0.5 * x**2 + lam * x**4, 1.0, n_states=4, hbar=1.0)
     assert E_ho == pytest.approx(E_dvr, abs=1e-8)
     assert E_ho[0] == pytest.approx(0.559146327, abs=1e-8)  # known value for lambda = 0.1
 
 
 def test_oscillator_basis_is_exact_for_pure_oscillator():
-    E, vecs = spectral_methods.oscillator_basis_solve(lambda x: 0.5 * x ** 2, 10, 1.0, 1.0, n_states=10, hbar=1.0)
+    E, vecs = spectral_methods.oscillator_basis_solve(
+        lambda x: 0.5 * x**2, 10, 1.0, 1.0, n_states=10, hbar=1.0
+    )
     assert E == pytest.approx(np.arange(10) + 0.5)

@@ -7,6 +7,7 @@ Key formulas (see docs/math-reference.md for full derivations):
 Composite systems use the np.kron ordering: for subsystem dimensions
 dims = (d_A, d_B, ...), basis index = i_A * (d_B * ...) + i_B * (...) + ...
 """
+
 import numpy as np
 
 
@@ -29,7 +30,9 @@ def is_valid(rho: np.ndarray, atol: float = 1e-10) -> bool:
     rho = np.asarray(rho)
     if not np.allclose(rho, rho.conj().T, atol=atol):
         return False
-    return bool(np.isclose(np.trace(rho).real, 1, atol=atol) and np.linalg.eigvalsh(rho).min() >= -atol)
+    return bool(
+        np.isclose(np.trace(rho).real, 1, atol=atol) and np.linalg.eigvalsh(rho).min() >= -atol
+    )
 
 
 def expectation(rho: np.ndarray, operator: np.ndarray) -> complex:

@@ -8,14 +8,15 @@ Basis-set (spectral) diagonalization: discrete variable representation (DVR) and
 - Harmonic-oscillator basis: H_mn = hbar omega (n + 1/2) delta_mn + <m|V - 1/2 m omega^2 x^2|n>,
   with the matrix elements computed by Gauss-Hermite quadrature.
 """
-from typing import Callable
+
+from collections.abc import Callable
 
 import numpy as np
 from numpy.polynomial.hermite import hermgauss
 
 from qmkit.analytic import harmonic_oscillator as ho
 from qmkit.constants import HBAR
-from qmkit.numerical.utils import grid_spacing, normalize_columns
+from qmkit.numerical.utils import eigensolve, grid_spacing
 from qmkit.potentials.custom import validate_potential
 
 
@@ -24,9 +25,9 @@ def sinc_dvr_kinetic(n_points: int, dx: float, mass: float, hbar: float = HBAR) 
     i = np.arange(n_points)
     diff = i[:, None] - i[None, :]
     with np.errstate(divide="ignore"):
-        T = 2.0 * (-1.0) ** diff / diff ** 2
-    T[i, i] = np.pi ** 2 / 3
-    return hbar ** 2 / (2 * mass * dx ** 2) * T
+        T = 2.0 * (-1.0) ** diff / diff**2
+    T[i, i] = np.pi**2 / 3
+    return hbar**2 / (2 * mass * dx**2) * T
 
 
 def sinc_dvr(
@@ -40,8 +41,7 @@ def sinc_dvr(
     dx = grid_spacing(x)
     V = validate_potential(x, V)
     H = sinc_dvr_kinetic(len(x), dx, mass, hbar) + np.diag(V)
-    energies, vecs = np.linalg.eigh(H)
-    return energies[:n_states], normalize_columns(vecs[:, :n_states].T, dx)
+    return eigensolve(H, min(n_states, len(x)), dx=dx)
 
 
 def oscillator_basis_hamiltonian(
@@ -63,8 +63,8 @@ def oscillator_basis_hamiltonian(
     xq = ell * xi
     # psi_n(x) * psi_m(x) dx = (stuff) e^{-xi^2} d xi: undo the weight
     phis = np.array([ho.wavefunction(xq, n, mass, omega, hbar) for n in range(n_basis)])
-    weights = w * np.exp(xi ** 2) * ell
-    dV = potential(xq) - 0.5 * mass * omega ** 2 * xq ** 2
+    weights = w * np.exp(xi**2) * ell
+    dV = potential(xq) - 0.5 * mass * omega**2 * xq**2
     H = (phis * (weights * dV)) @ phis.T
     H += np.diag([ho.energy(n, omega, hbar) for n in range(n_basis)])
     return H
@@ -83,5 +83,5 @@ def oscillator_basis_solve(
     number-basis coefficients (shape (n_states, n_basis)). Energies are
     variational upper bounds that decrease monotonically with n_basis.
     """
-    energies, vecs = np.linalg.eigh(oscillator_basis_hamiltonian(potential, n_basis, mass, omega, hbar))
-    return energies[:n_states], vecs[:, :n_states].T
+    H = oscillator_basis_hamiltonian(potential, n_basis, mass, omega, hbar)
+    return eigensolve(H, min(n_states, n_basis))

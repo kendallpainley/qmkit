@@ -8,6 +8,7 @@ Key formulas (see docs/math-reference.md for full derivations):
 Matrices for angular momentum j act on the (2j+1)-dimensional basis
 |j, m> ordered m = j, j-1, ..., -j (so spin up is index 0 for j = 1/2).
 """
+
 import numpy as np
 from sympy import Rational
 from sympy.physics.quantum.cg import CG
@@ -43,7 +44,9 @@ def ladder_operators(j: float, hbar: float = HBAR) -> tuple[np.ndarray, np.ndarr
     return J_plus, J_plus.conj().T
 
 
-def angular_momentum_matrices(j: float, hbar: float = HBAR) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def angular_momentum_matrices(
+    j: float, hbar: float = HBAR
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """(Jx, Jy, Jz) for angular momentum j; for j = 1/2 these equal (hbar/2) sigma."""
     J_plus, J_minus = ladder_operators(j, hbar)
     Jx = (J_plus + J_minus) / 2
@@ -89,8 +92,10 @@ def larmor_precession(
     n_sigma = sum(c * s for c, s in zip(field / B, PAULI))
     ts = np.atleast_1d(t)
     half_angles = gyromagnetic_ratio * B * ts / 2
-    U = (np.cos(half_angles)[:, None, None] * np.eye(2)
-         + 1j * np.sin(half_angles)[:, None, None] * n_sigma)
+    U = (
+        np.cos(half_angles)[:, None, None] * np.eye(2)
+        + 1j * np.sin(half_angles)[:, None, None] * n_sigma
+    )
     out = U @ np.asarray(state, dtype=complex)
     return out if np.ndim(t) else out[0]
 
@@ -114,7 +119,12 @@ def coupled_basis(j1: float, j2: float) -> list[tuple[float, float, np.ndarray]]
     states = []
     for j in np.arange(j1 + j2, abs(j1 - j2) - 1e-9, -1):
         for m in m_values(j):
-            vec = np.array([clebsch_gordan(j1, a, j2, b, j, m) if np.isclose(a + b, m) else 0.0
-                            for a in m1s for b in m2s])
+            vec = np.array(
+                [
+                    clebsch_gordan(j1, a, j2, b, j, m) if np.isclose(a + b, m) else 0.0
+                    for a in m1s
+                    for b in m2s
+                ]
+            )
             states.append((float(j), float(m), vec))
     return states

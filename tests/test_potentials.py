@@ -1,4 +1,5 @@
 """Tests for qmkit.potentials."""
+
 import numpy as np
 import pytest
 
@@ -8,14 +9,18 @@ from qmkit.potentials import coulomb, custom, harmonic, morse, periodic, square_
 
 def test_harmonic_and_anharmonic():
     x = np.array([-1.0, 0.0, 2.0])
-    assert harmonic.harmonic(x, 2.0, 3.0) == pytest.approx(9 * x ** 2)
-    assert harmonic.anharmonic(x, 2.0, 3.0, 0.5) == pytest.approx(9 * x ** 2 + 0.5 * x ** 4)
+    assert harmonic.harmonic(x, 2.0, 3.0) == pytest.approx(9 * x**2)
+    assert harmonic.anharmonic(x, 2.0, 3.0, 0.5) == pytest.approx(9 * x**2 + 0.5 * x**4)
 
 
 def test_coulomb_at_bohr_radius_is_two_rydberg():
     # V(a0) = -e^2/(4 pi eps0 a0) = -2 Ry
-    assert coulomb.coulomb(BOHR_RADIUS) / ELECTRON_VOLT == pytest.approx(-2 * RYDBERG_ENERGY_EV, rel=1e-6)
-    assert coulomb.yukawa(BOHR_RADIUS, 1e12) == pytest.approx(coulomb.coulomb(BOHR_RADIUS), rel=1e-9)
+    assert coulomb.coulomb(BOHR_RADIUS) / ELECTRON_VOLT == pytest.approx(
+        -2 * RYDBERG_ENERGY_EV, rel=1e-6
+    )
+    assert coulomb.yukawa(BOHR_RADIUS, 1e12) == pytest.approx(
+        coulomb.coulomb(BOHR_RADIUS), rel=1e-9
+    )
 
 
 def test_morse_shape_and_levels():
@@ -42,7 +47,7 @@ def test_kronig_penney_free_particle_limit_has_no_gaps():
 
 def test_kronig_penney_gap_opens_at_zone_boundary():
     # the first gap starts at q a = pi, i.e. E = pi^2 / 2 (hbar = m = a = 1)
-    E_edge = np.pi ** 2 / 2
+    E_edge = np.pi**2 / 2
     assert periodic.is_allowed(E_edge - 0.1, 1.0, 2.0, 1.0, 1.0)
     assert not periodic.is_allowed(E_edge + 0.1, 1.0, 2.0, 1.0, 1.0)
     assert np.isnan(periodic.crystal_momentum(E_edge + 0.1, 1.0, 2.0, 1.0, 1.0))

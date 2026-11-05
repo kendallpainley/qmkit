@@ -10,6 +10,7 @@ in terms of the full orbit. The original Bohr-Sommerfeld rule (no 1/2) is
 available via `maslov_index=0`. For the harmonic oscillator the 1/2 version
 is exact; the old rule misses the zero-point energy entirely.
 """
+
 import numpy as np
 
 from qmkit.constants import HBAR

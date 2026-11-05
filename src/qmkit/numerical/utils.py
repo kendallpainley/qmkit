@@ -5,9 +5,11 @@ Grid convention for bound-state solvers: the grid holds *interior* points
 only, and psi is taken to vanish one grid step beyond each end (Dirichlet
 boundary conditions). `interior_grid` builds such a grid for a box [a, b].
 """
-from typing import Callable
+
+from collections.abc import Callable
 
 import numpy as np
+from scipy.linalg import eigh
 from scipy.optimize import brentq
 
 from qmkit.config import ROOT_FINDER_TOLERANCE
@@ -78,6 +80,33 @@ def find_roots(
     if fs[-1] == 0:
         roots.append(xs[-1])
     return np.array(roots)
+
+
+def eigensolve(
+    H: np.ndarray,
+    n_states: int | None = None,
+    dx: float | None = None,
+    overlap: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
+    """
+    Lowest `n_states` eigenpairs of a Hermitian matrix, in the layout every
+    qmkit solver returns: (energies ascending, states with one state per
+    row, shape (n_states, dim)).
+
+    With `dx` the states are grid wavefunctions, normalized so
+    sum |psi|^2 dx = 1 with the sign convention of `normalize_columns`;
+    without it they are unit vectors of basis coefficients. `overlap` (S)
+    solves the generalized problem H c = E S c for non-orthogonal bases.
+    """
+    dim = H.shape[0]
+    n_states = dim if n_states is None else n_states
+    if not 1 <= n_states <= dim:
+        raise ValueError(f"n_states must be between 1 and {dim}")
+    energies, vecs = eigh(H, overlap, subset_by_index=(0, n_states - 1))
+    states = vecs.T
+    if dx is not None:
+        states = normalize_columns(states, dx)
+    return energies, states
 
 
 def normalize_columns(states: np.ndarray, dx: float) -> np.ndarray:

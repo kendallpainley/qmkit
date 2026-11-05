@@ -2,18 +2,19 @@
 Tests for qmkit.analytic modules -- assertions keyed to known textbook
 results, not just "does it run."
 """
+
 import numpy as np
 import pytest
 from scipy.integrate import trapezoid
 
 from qmkit.analytic import infinite_well
-from qmkit.constants import HBAR, ELECTRON_MASS
+from qmkit.constants import ELECTRON_MASS, HBAR
 
 
 def test_infinite_well_ground_state_energy():
     length = 1e-9  # 1 nm box
     e1 = infinite_well.energy(1, length, ELECTRON_MASS)
-    expected = (np.pi ** 2 * HBAR ** 2) / (2 * ELECTRON_MASS * length ** 2)
+    expected = (np.pi**2 * HBAR**2) / (2 * ELECTRON_MASS * length**2)
     assert e1 == pytest.approx(expected)
 
 
@@ -46,6 +47,75 @@ def test_infinite_well_energy_rejects_invalid_n():
         infinite_well.energy(0, 1.0, ELECTRON_MASS)
 
 
+def test_infinite_well_momentum_expectations():
+    # <p> = 0 and <p^2> = 2 m E_n for stationary states
+    length, n = 2.0, 3
+    assert infinite_well.expectation_p(n) == 0.0
+    assert infinite_well.expectation_p_squared(n, length, hbar=1.0) == pytest.approx(
+        2 * 1.0 * infinite_well.energy(n, length, 1.0, hbar=1.0)
+    )
+
+
+def _grid_expectations(x, psi, hbar):
+    dx = x[1] - x[0]
+    dpsi = np.gradient(psi, dx)
+    return {
+        "x": np.real(trapezoid(np.conj(psi) * x * psi, x)),
+        "x2": np.real(trapezoid(np.conj(psi) * x**2 * psi, x)),
+        "p": np.real(trapezoid(np.conj(psi) * (-1j * hbar) * dpsi, x)),
+        "p2": hbar**2 * trapezoid(np.abs(dpsi) ** 2, x),  # integrate by parts; psi = 0 at walls
+    }
+
+
+@pytest.mark.parametrize("t", [0.0, 0.13, 0.71])
+def test_infinite_well_superposition_expectations_match_grid(t):
+    length, mass, hbar = 1.0, 1.0, 1.0
+    coeffs = {1: 0.6, 2: 0.8j * np.exp(0.3j), 3: 0.0}
+    x = np.linspace(0, length, 20001)
+    psi = infinite_well.superposition(x, t, coeffs, length, mass, hbar)
+    numeric = _grid_expectations(x, psi, hbar)
+    for obs in ("x", "x2", "p", "p2"):
+        exact = infinite_well.superposition_expectation(obs, t, coeffs, length, mass, hbar)
+        assert exact == pytest.approx(numeric[obs], abs=1e-5), obs
+
+
+def test_infinite_well_position_oscillates_at_bohr_frequency():
+    # <x>(t) for (psi_1 + psi_2)/sqrt2 oscillates at omega_21 with amplitude |x_12|
+    length, mass, hbar = 1.0, 1.0, 1.0
+    coeffs = {1: 1 / np.sqrt(2), 2: 1 / np.sqrt(2)}
+    omega = (
+        infinite_well.energy(2, length, mass, hbar) - infinite_well.energy(1, length, mass, hbar)
+    ) / hbar
+    t = np.linspace(0, 3, 50)
+    x12 = infinite_well.matrix_element("x", 1, 2, length)
+    expected = length / 2 + x12 * np.cos(omega * t)
+    assert infinite_well.superposition_expectation(
+        "x", t, coeffs, length, mass, hbar
+    ) == pytest.approx(expected)
+    assert x12 == pytest.approx(-16 * length / (9 * np.pi**2))
+
+
+def test_infinite_well_revival():
+    length, mass, hbar = 1.0, 1.0, 1.0
+    coeffs = {1: 0.5, 2: 0.5, 3: 0.5j, 5: -0.5}
+    T = infinite_well.revival_time(length, mass, hbar)
+    x = np.linspace(0, length, 501)
+    psi0 = infinite_well.superposition(x, 0.0, coeffs, length, mass, hbar)
+    assert infinite_well.superposition(x, T, coeffs, length, mass, hbar) == pytest.approx(
+        psi0, abs=1e-9
+    )
+    # half-way it is not a revival
+    half = infinite_well.superposition(x, T / 3, coeffs, length, mass, hbar)
+    assert np.max(np.abs(half - psi0)) > 0.1
+
+
+def test_infinite_well_matrix_element_validation():
+    with pytest.raises(ValueError):
+        infinite_well.matrix_element("y", 1, 2, 1.0)
+    with pytest.raises(ValueError):
+        infinite_well.matrix_element("x", 0, 2, 1.0)
+
+
 # --- harmonic oscillator (natural units hbar = m = omega = 1 unless noted) ---
 
 from qmkit.analytic import harmonic_oscillator as ho
@@ -67,7 +137,7 @@ def test_oscillator_high_n_wavefunction_is_finite_and_normalized():
     x = np.linspace(-40, 40, 20001)
     psi = ho.wavefunction(x, 300, 1.0, 1.0, hbar=1.0)
     assert np.all(np.isfinite(psi))
-    assert trapezoid(psi ** 2, x) == pytest.approx(1.0, rel=1e-6)
+    assert trapezoid(psi**2, x) == pytest.approx(1.0, rel=1e-6)
 
 
 def test_ladder_operator_commutator_is_identity_below_truncation():
@@ -102,7 +172,9 @@ def test_coherent_state_follows_classical_trajectory():
     for t in [0.0, 0.7, 2.1]:
         psi = ho.coherent_state(x, t, alpha, 1.0, 1.0, hbar=1.0)
         mean_x = trapezoid(x * np.abs(psi) ** 2, x)
-        assert mean_x == pytest.approx(ho.coherent_state_mean_position(t, alpha, 1.0, 1.0, hbar=1.0), abs=1e-8)
+        assert mean_x == pytest.approx(
+            ho.coherent_state_mean_position(t, alpha, 1.0, 1.0, hbar=1.0), abs=1e-8
+        )
 
 
 # --- finite square well ---
@@ -136,7 +208,7 @@ def test_finite_well_wavefunctions_normalized_and_continuous():
     x = np.linspace(-15, 15, 30001)
     for E, p in zip(energies, parities):
         psi = finite_well.wavefunction(x, E, p, width, depth, 1.0, 1.0)
-        assert trapezoid(psi ** 2, x) == pytest.approx(1.0, rel=1e-6)
+        assert trapezoid(psi**2, x) == pytest.approx(1.0, rel=1e-6)
         assert np.max(np.abs(np.diff(psi))) < 0.01  # no jump at the walls
 
 
@@ -147,10 +219,10 @@ from qmkit.analytic import delta_potential
 
 def test_delta_well_bound_state():
     alpha = 1.5
-    assert delta_potential.bound_state_energy(alpha, 1.0, 1.0) == pytest.approx(-alpha ** 2 / 2)
+    assert delta_potential.bound_state_energy(alpha, 1.0, 1.0) == pytest.approx(-(alpha**2) / 2)
     x = np.linspace(-30, 30, 60001)
     psi = delta_potential.bound_state_wavefunction(x, alpha, 1.0, 1.0)
-    assert trapezoid(psi ** 2, x) == pytest.approx(1.0, rel=1e-6)
+    assert trapezoid(psi**2, x) == pytest.approx(1.0, rel=1e-6)
 
 
 def test_delta_scattering_conserves_probability():
@@ -171,20 +243,24 @@ def test_step_transmission_limits():
     assert tunneling.step_transmission(0.5, 1.0) == 0.0
     assert tunneling.step_transmission(1e6, 1.0) == pytest.approx(1.0, abs=1e-6)
     E = np.linspace(1.01, 5, 20)
-    assert tunneling.step_transmission(E, 1.0) + tunneling.step_reflection(E, 1.0) == pytest.approx(np.ones(20))
+    assert tunneling.step_transmission(E, 1.0) + tunneling.step_reflection(E, 1.0) == pytest.approx(
+        np.ones(20)
+    )
 
 
 def test_rectangular_barrier_below_top_matches_sinh_formula():
     V0, a, E = 5.0, 1.2, 2.0
     kappa = np.sqrt(2 * (V0 - E))
-    expected = 1 / (1 + V0 ** 2 * np.sinh(kappa * a) ** 2 / (4 * E * (V0 - E)))
+    expected = 1 / (1 + V0**2 * np.sinh(kappa * a) ** 2 / (4 * E * (V0 - E)))
     assert tunneling.rectangular_barrier_transmission(E, V0, a, 1.0, 1.0) == pytest.approx(expected)
 
 
 def test_rectangular_barrier_is_continuous_at_barrier_top():
     V0, a = 5.0, 1.2
-    T = tunneling.rectangular_barrier_transmission(np.array([V0 - 1e-6, V0, V0 + 1e-6]), V0, a, 1.0, 1.0)
-    assert T == pytest.approx(np.full(3, 1 / (1 + V0 * a ** 2 / 2)), rel=1e-5)
+    T = tunneling.rectangular_barrier_transmission(
+        np.array([V0 - 1e-6, V0, V0 + 1e-6]), V0, a, 1.0, 1.0
+    )
+    assert T == pytest.approx(np.full(3, 1 / (1 + V0 * a**2 / 2)), rel=1e-5)
 
 
 def test_rectangular_barrier_transmission_resonance():
@@ -198,8 +274,10 @@ def test_wkb_tunneling_matches_exact_for_thick_barrier():
     # for kappa*a >> 1, exact T ~ (16 E (V0-E)/V0^2) exp(-2 kappa a); WKB gives the exponent
     V0, a, E = 10.0, 3.0, 4.0
     exact = tunneling.rectangular_barrier_transmission(E, V0, a, 1.0, 1.0)
-    wkb = tunneling.wkb_transmission(lambda x: V0 if 0 <= x <= a else 0.0, E, -1.0, a + 1.0, 1.0, 1.0)
-    prefactor = 16 * E * (V0 - E) / V0 ** 2
+    wkb = tunneling.wkb_transmission(
+        lambda x: V0 if 0 <= x <= a else 0.0, E, -1.0, a + 1.0, 1.0, 1.0
+    )
+    prefactor = 16 * E * (V0 - E) / V0**2
     assert exact == pytest.approx(prefactor * wkb, rel=1e-6)
 
 
@@ -221,9 +299,11 @@ def test_cubic_box_degeneracies():
 def test_box_wavefunction_is_product_of_1d_states():
     L = (1.0, 2.0, 3.0)
     val = infinite_well_3d.wavefunction(0.3, 0.5, 1.1, 1, 2, 3, L)
-    expected = (infinite_well.wavefunction(np.array(0.3), 1, 1.0)
-                * infinite_well.wavefunction(np.array(0.5), 2, 2.0)
-                * infinite_well.wavefunction(np.array(1.1), 3, 3.0))
+    expected = (
+        infinite_well.wavefunction(np.array(0.3), 1, 1.0)
+        * infinite_well.wavefunction(np.array(0.5), 2, 2.0)
+        * infinite_well.wavefunction(np.array(1.1), 3, 3.0)
+    )
     assert val == pytest.approx(expected)
 
 
@@ -258,19 +338,23 @@ def test_radial_functions_normalized_and_match_expectation_values(n, l):
     assert mean_r == pytest.approx(hydrogen.expectation_r(n, l, bohr_radius=1.0), rel=1e-8)
     assert mean_inv_r == pytest.approx(hydrogen.expectation_inverse_r(n, bohr_radius=1.0), rel=1e-8)
     # SI units scale as expected
-    assert hydrogen.expectation_r(n, l) == pytest.approx(BOHR_RADIUS * hydrogen.expectation_r(n, l, bohr_radius=1.0))
+    assert hydrogen.expectation_r(n, l) == pytest.approx(
+        BOHR_RADIUS * hydrogen.expectation_r(n, l, bohr_radius=1.0)
+    )
 
 
 def test_ground_state_radial_function_closed_form():
     r = np.linspace(0, 5 * BOHR_RADIUS, 20)
-    expected = 2 * BOHR_RADIUS ** -1.5 * np.exp(-r / BOHR_RADIUS)
+    expected = 2 * BOHR_RADIUS**-1.5 * np.exp(-r / BOHR_RADIUS)
     assert hydrogen.radial_wavefunction(r, 1, 0) == pytest.approx(expected)
 
 
 def test_spherical_harmonics_closed_forms():
     theta, phi = 0.7, 1.9
     assert hydrogen.spherical_harmonic(0, 0, theta, phi) == pytest.approx(1 / np.sqrt(4 * np.pi))
-    assert hydrogen.spherical_harmonic(1, 0, theta, phi) == pytest.approx(np.sqrt(3 / (4 * np.pi)) * np.cos(theta))
+    assert hydrogen.spherical_harmonic(1, 0, theta, phi) == pytest.approx(
+        np.sqrt(3 / (4 * np.pi)) * np.cos(theta)
+    )
     y11 = -np.sqrt(3 / (8 * np.pi)) * np.sin(theta) * np.exp(1j * phi)
     assert hydrogen.spherical_harmonic(1, 1, theta, phi) == pytest.approx(y11)
 
@@ -292,7 +376,9 @@ def test_angular_momentum_algebra(j):
     Jx, Jy, Jz = am.angular_momentum_matrices(j, hbar=1.0)
     assert Jx @ Jy - Jy @ Jx == pytest.approx(1j * Jz)
     assert Jy @ Jz - Jz @ Jy == pytest.approx(1j * Jx)
-    assert am.total_angular_momentum_squared(j, hbar=1.0) == pytest.approx(j * (j + 1) * np.eye(int(2 * j + 1)))
+    assert am.total_angular_momentum_squared(j, hbar=1.0) == pytest.approx(
+        j * (j + 1) * np.eye(int(2 * j + 1))
+    )
 
 
 def test_spin_half_matrices_are_pauli():
@@ -364,6 +450,7 @@ def test_thermal_population_peak():
     I = rigid_rotor.moment_of_inertia(12.0 * ATOMIC_MASS_UNIT, 15.995 * ATOMIC_MASS_UNIT, 112.8e-12)
     P = rigid_rotor.thermal_populations(60, I, 300.0)
     from qmkit.constants import BOLTZMANN
+
     J_peak = np.sqrt(BOLTZMANN * 300 / (2 * rigid_rotor.rotational_constant(I))) - 0.5
     assert P.sum() == pytest.approx(1.0)
     assert abs(np.argmax(P) - J_peak) < 1

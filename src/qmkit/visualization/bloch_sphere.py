@@ -8,6 +8,7 @@ The Bloch vector (sin theta cos phi, sin theta sin phi, cos theta) equals
 <sigma> = 2<S>/hbar; for density matrices it is (Tr rho sigma_x, ...),
 with length < 1 for mixed states.
 """
+
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -38,12 +39,16 @@ def plot_bloch_sphere(vectors=None, trajectory=None, ax=None, labels: list[str] 
     if ax is None:
         fig = plt.figure(figsize=(5, 5))
         ax = fig.add_subplot(projection="3d")
-    u, v = np.mgrid[0:2 * np.pi:40j, 0:np.pi:20j]
+    u, v = np.mgrid[0 : 2 * np.pi : 40j, 0 : np.pi : 20j]
     ax.plot_wireframe(np.cos(u) * np.sin(v), np.sin(u) * np.sin(v), np.cos(v), color="0.85", lw=0.5)
     for axis in np.eye(3):
         ax.plot(*np.column_stack([-axis, axis]), color="0.6", lw=0.8)
-    for pos, text in [((0, 0, 1.15), r"$|0\rangle$"), ((0, 0, -1.25), r"$|1\rangle$"),
-                      ((1.2, 0, 0), "x"), ((0, 1.2, 0), "y")]:
+    for pos, text in [
+        ((0, 0, 1.15), r"$|0\rangle$"),
+        ((0, 0, -1.25), r"$|1\rangle$"),
+        ((1.2, 0, 0), "x"),
+        ((0, 1.2, 0), "y"),
+    ]:
         ax.text(*pos, text, ha="center")
     if trajectory is not None:
         ax.plot(*np.asarray(trajectory).T, color="C1", lw=1.5)

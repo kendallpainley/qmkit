@@ -34,6 +34,20 @@ pip install -e ".[dev,notebooks]"
 pytest
 ```
 
+Tests and dev tools are for working on qmkit itself. They are not part of the
+installed package, so a plain `pip install qmkit` doesn't include them.
+
+## Linting and formatting
+
+[ruff](https://docs.astral.sh/ruff/) handles both. Run these before committing:
+
+```bash
+ruff format .   # rewrite code into a consistent style (spacing, quotes, line breaks)
+ruff check .    # flag likely bugs: unused/undefined names, bad imports, etc.
+```
+
+`ruff check --fix .` fixes what it safely can. CI runs both checks on every push.
+
 ## Running notebooks
 
 ```bash
@@ -44,13 +58,13 @@ jupyter lab
 
 | Area | Highlights |
 | --- | --- |
-| `analytic` | infinite well (1D/3D, degeneracies), harmonic oscillator (ladder algebra, coherent states), finite well, delta potential, step/barrier tunneling, hydrogen-like atoms, angular momentum + Clebsch-Gordan, rigid rotor spectra |
-| `numerical` | finite-difference and Numerov shooting eigensolvers, sinc-DVR and oscillator-basis spectral methods, Crank-Nicolson and split-step Fourier propagation, variational / Rayleigh-Ritz |
-| `perturbation` | non-degenerate and degenerate time-independent theory, first-order transition amplitudes, Fermi's golden rule, Rabi oscillations |
+| `analytic` | infinite well (1D/3D, degeneracies, exact ⟨x⟩/⟨p⟩ in superpositions, revivals), harmonic oscillator (ladder algebra, coherent states), finite well, delta potential, step/barrier tunneling, hydrogen-like atoms, angular momentum + Clebsch-Gordan, rigid rotor spectra |
+| `numerical` | finite-difference and Numerov shooting eigensolvers, sinc-DVR and oscillator-basis spectral methods, Crank-Nicolson and split-step Fourier propagation (with automatic norm checks), variational / Rayleigh-Ritz |
+| `perturbation` | non-degenerate and degenerate time-independent theory, interaction picture and Dyson series, first-order transition amplitudes, Fermi's golden rule, Rabi oscillations |
 | `scattering` | Born approximation (Yukawa, Rutherford), partial waves with numerical phase shifts, optical theorem, Breit-Wigner resonances |
-| `semiclassical` | WKB quantization and tunneling, Bohr-Sommerfeld |
+| `semiclassical` | WKB quantization, wavefunctions with connection formulas, and tunneling; Bohr-Sommerfeld |
 | `many_body` | (anti)symmetrized states, exchange force, Slater determinants, Bell states, Schmidt decomposition, entanglement measures |
-| `core` | operators, uncertainty, probability current, density matrices / partial trace, position-momentum FFT, symmetry operators, sympy derivation helpers |
+| `core` | operators, commutator identities, generic ladder operators, uncertainty, probability current, Ehrenfest and continuity checks, density matrices / partial trace, position-momentum FFT, symmetry operators, sympy derivation helpers |
 | `potentials` | harmonic/anharmonic, Coulomb/Yukawa, Morse, Kronig-Penney, square wells, custom builders |
 | `visualization` | level diagrams, states-in-potential plots, radial densities, wavepacket and Rabi animations, Bloch sphere |
 

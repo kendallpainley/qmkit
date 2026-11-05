@@ -6,6 +6,7 @@ Symmetry operators: parity (x -> -x), spatial translation, and rotation. Used to
   in momentum space (exact for band-limited states, periodic wrap-around)
 - Rotation: R(theta) = exp(-i theta n.J / hbar) for angular momentum matrices
 """
+
 import numpy as np
 from scipy.linalg import expm
 

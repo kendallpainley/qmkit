@@ -10,6 +10,7 @@ plotted directly, and both directions preserve the continuum norm.
 Resolve the state on the grid (dx small enough that |phi(p)| is negligible
 at |p| = pi hbar / dx) to avoid aliasing.
 """
+
 import numpy as np
 
 from qmkit.numerical.utils import grid_spacing
@@ -21,7 +22,9 @@ def momentum_grid_for(x: np.ndarray, hbar: float) -> np.ndarray:
     return np.fft.fftshift(2 * np.pi * hbar * np.fft.fftfreq(len(x), d=dx))
 
 
-def position_to_momentum(psi: np.ndarray, x: np.ndarray, hbar: float) -> tuple[np.ndarray, np.ndarray]:
+def position_to_momentum(
+    psi: np.ndarray, x: np.ndarray, hbar: float
+) -> tuple[np.ndarray, np.ndarray]:
     """Return (p, phi) with phi the momentum-space wavefunction on the sorted grid p."""
     dx = grid_spacing(x)
     p = momentum_grid_for(x, hbar)

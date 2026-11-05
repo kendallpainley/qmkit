@@ -3,19 +3,81 @@ Core quantum operators and commutator algebra.
 
 Key formulas (see docs/math-reference.md -> core/operators.py):
 - Canonical commutation relation: [x_hat, p_hat] = i*hbar
-- General commutator algebra: [A, B] = AB - BA
+- General commutator algebra: [A, B] = AB - BA, the Leibniz rule
+  [AB, C] = A[B, C] + [A, C]B, and the Jacobi identity
+- Generic ladder operators: [H, A] = lambda A means A shifts energies by lambda
 - Generalized uncertainty principle: Delta_A * Delta_B >= |<[A, B]>| / 2
 
 This module works with operators represented as matrices (e.g. from a
 finite-difference or basis-set discretization) so that the same functions
 apply across analytic and numerical modules.
 """
+
 import numpy as np
 
 
 def commutator(A: np.ndarray, B: np.ndarray) -> np.ndarray:
     """Return the commutator [A, B] = A @ B - B @ A for two matrix operators."""
     return A @ B - B @ A
+
+
+def anticommutator(A: np.ndarray, B: np.ndarray) -> np.ndarray:
+    """Return the anticommutator {A, B} = A @ B + B @ A."""
+    return A @ B + B @ A
+
+
+def leibniz_expansion(A: np.ndarray, B: np.ndarray, C: np.ndarray) -> np.ndarray:
+    """
+    Right-hand side of the Leibniz (product) rule [AB, C] = A[B, C] + [A, C]B.
+    Useful for building commutators of products from simpler ones, e.g.
+    [x^2, p] = x[x, p] + [x, p]x = 2 i hbar x.
+    """
+    return A @ commutator(B, C) + commutator(A, C) @ B
+
+
+def jacobi_identity(A: np.ndarray, B: np.ndarray, C: np.ndarray) -> np.ndarray:
+    """
+    [A, [B, C]] + [B, [C, A]] + [C, [A, B]], which is identically zero.
+    Returns the matrix so callers can check how close to zero it is
+    (a nonzero result signals a bug in how the operators were built).
+    """
+    return (
+        commutator(A, commutator(B, C))
+        + commutator(B, commutator(C, A))
+        + commutator(C, commutator(A, B))
+    )
+
+
+def ladder_operator(coefficients: np.ndarray, raising: bool = False) -> np.ndarray:
+    """
+    Generic ladder operator on a truncated basis |0>, |1>, ..., |N-1>.
+
+    Lowering (default): A|k> = coefficients[k-1] |k-1>, so `coefficients`
+    has length N-1 and sits on the superdiagonal. raising=True returns the
+    adjoint, A^dagger|k> = conj(coefficients[k]) |k+1>.
+
+    Examples: oscillator a has coefficients sqrt(1..N-1); angular-momentum
+    J_- in the |j, m> basis ordered by increasing m has
+    hbar sqrt(j(j+1) - m(m+1)).
+    """
+    lowering = np.diag(np.asarray(coefficients, dtype=complex), 1)
+    return lowering.conj().T if raising else lowering
+
+
+def ladder_shift(H: np.ndarray, A: np.ndarray, atol: float = 1e-10) -> float:
+    """
+    Return the energy step lambda for which [H, A] = lambda A, i.e. A shifts
+    every eigenvalue of H by lambda (negative for lowering operators).
+    Raises ValueError if A is not a ladder operator for H.
+    """
+    C = commutator(H, A)
+    norm_A = np.vdot(A, A).real
+    if norm_A == 0:
+        raise ValueError("A is the zero operator")
+    lam = np.vdot(A, C) / norm_A  # least-squares fit of C = lam A
+    if not np.allclose(C, lam * A, atol=atol * max(1.0, np.abs(C).max())):
+        raise ValueError("[H, A] is not proportional to A; A is not a ladder operator for H")
+    return float(np.real(lam))
 
 
 def is_hermitian(A: np.ndarray, atol: float = 1e-10) -> bool:
@@ -53,4 +115,4 @@ def uncertainty(psi: np.ndarray, A: np.ndarray, dx: float) -> float:
     Apsi = A @ psi
     mean = np.real(np.sum(np.conj(psi) * Apsi) * dx)
     mean_sq = np.real(np.sum(np.conj(Apsi) * Apsi) * dx)
-    return float(np.sqrt(max(mean_sq - mean ** 2, 0.0)))
+    return float(np.sqrt(max(mean_sq - mean**2, 0.0)))

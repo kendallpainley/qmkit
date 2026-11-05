@@ -1,4 +1,5 @@
 """Tests for qmkit.many_body."""
+
 import numpy as np
 import pytest
 
@@ -31,7 +32,7 @@ def test_schmidt_decomposition_reconstructs_state():
     lam, a, b = tps.schmidt_decomposition(psi, (2, 3))
     rebuilt = sum(l * np.kron(ai, bi) for l, ai, bi in zip(lam, a, b))
     assert rebuilt == pytest.approx(psi)
-    assert np.sum(lam ** 2) == pytest.approx(1.0)
+    assert np.sum(lam**2) == pytest.approx(1.0)
 
 
 L = 1.0
@@ -43,7 +44,7 @@ PSI2 = infinite_well.wavefunction(X, 2, L)
 def test_exchange_symmetry_and_normalization():
     for kind in ip.KINDS:
         Psi = ip.two_particle_state(PSI1, PSI2, kind)
-        assert np.sum(np.abs(Psi) ** 2) * DX ** 2 == pytest.approx(1.0, rel=1e-6)
+        assert np.sum(np.abs(Psi) ** 2) * DX**2 == pytest.approx(1.0, rel=1e-6)
     assert ip.is_symmetric(ip.two_particle_state(PSI1, PSI2, "boson"))
     assert ip.is_antisymmetric(ip.two_particle_state(PSI1, PSI2, "fermion"))
     assert np.allclose(ip.two_particle_state(PSI1, PSI1, "fermion"), 0)  # Pauli exclusion
@@ -51,7 +52,7 @@ def test_exchange_symmetry_and_normalization():
 
 def test_exchange_force_matches_griffiths_formula():
     mean = lambda psi, f: np.sum(f * np.abs(psi) ** 2) * DX  # noqa: E731
-    base = mean(PSI1, X ** 2) + mean(PSI2, X ** 2) - 2 * mean(PSI1, X) * mean(PSI2, X)
+    base = mean(PSI1, X**2) + mean(PSI2, X**2) - 2 * mean(PSI1, X) * mean(PSI2, X)
     x_ab = ip.exchange_integral(PSI1, PSI2, X, DX)
     d = ip.mean_square_separation(ip.two_particle_state(PSI1, PSI2, "distinguishable"), X, DX)
     b = ip.mean_square_separation(ip.two_particle_state(PSI1, PSI2, "boson"), X, DX)
@@ -70,5 +71,7 @@ def test_slater_determinant_antisymmetry():
     assert ip.slater_determinant(orbitals, [0.3, 0.3, 0.8]) == pytest.approx(0, abs=1e-14)
     # two-orbital determinant equals the antisymmetrized product
     two = ip.slater_determinant(orbitals[:2], [0.2, 0.6])
-    expected = (orbitals[0](0.2) * orbitals[1](0.6) - orbitals[1](0.2) * orbitals[0](0.6)) / np.sqrt(2)
+    expected = (
+        orbitals[0](0.2) * orbitals[1](0.6) - orbitals[1](0.2) * orbitals[0](0.6)
+    ) / np.sqrt(2)
     assert two == pytest.approx(expected)

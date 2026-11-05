@@ -1,4 +1,5 @@
 """Smoke tests for qmkit.visualization plus numeric checks of the Bloch-sphere math."""
+
 import matplotlib
 
 matplotlib.use("Agg")
@@ -39,17 +40,19 @@ def test_static_plots_render():
     plots.plot_probability_density(x, psi)
     plots.energy_level_diagram([0.5, 1.5, 2.5], labels=["0", "1", "2"], unit="hbar omega")
     states = np.array([ho.wavefunction(x, n, 1.0, 1.0, 1.0) for n in range(3)])
-    plots.plot_states_in_potential(x, 0.5 * x ** 2, np.arange(3) + 0.5, states)
+    plots.plot_states_in_potential(x, 0.5 * x**2, np.arange(3) + 0.5, states)
     plots.plot_radial_density([(1, 0), (2, 1)])
-    bloch_sphere.plot_bloch_sphere(vectors=[[0, 0, 1]], trajectory=np.array([[1, 0, 0], [0, 1, 0]]), labels=["up"])
+    bloch_sphere.plot_bloch_sphere(
+        vectors=[[0, 0, 1]], trajectory=np.array([[1, 0, 0], [0, 1, 0]]), labels=["up"]
+    )
 
 
 @pytest.mark.filterwarnings("ignore:Animation was deleted without rendering")
 def test_animations_build_and_step():
     x = np.linspace(-5, 5, 100)
     times = np.linspace(0, 1, 5)
-    psi_t = np.array([np.exp(-(x - t) ** 2) * (1 + 0j) for t in times])
-    anim = animations.animate_wavepacket(x, times, psi_t, V=0.1 * x ** 2, show_parts=True)
+    psi_t = np.array([np.exp(-((x - t) ** 2)) * (1 + 0j) for t in times])
+    anim = animations.animate_wavepacket(x, times, psi_t, V=0.1 * x**2, show_parts=True)
     anim._func(3)
     rabi = animations.animate_rabi(times, np.sin(times) ** 2)
     rabi._func(2)

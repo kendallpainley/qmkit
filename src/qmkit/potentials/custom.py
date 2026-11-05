@@ -1,7 +1,8 @@
 """
 Helper for building arbitrary user-defined potential functions on a grid, with validation utilities shared across numerical solvers.
 """
-from typing import Callable
+
+from collections.abc import Callable
 
 import numpy as np
 

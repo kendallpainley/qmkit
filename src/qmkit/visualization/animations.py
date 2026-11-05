@@ -5,6 +5,7 @@ Each function returns a `matplotlib.animation.FuncAnimation`. In a notebook,
 display with `IPython.display.HTML(anim.to_jshtml())`; to save, use
 `anim.save("out.gif", writer="pillow")`.
 """
+
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.animation import FuncAnimation

@@ -4,6 +4,7 @@ Static plots: |psi(x)|^2, energy level diagrams, and radial probability densitie
 Every function draws onto `ax` if given (otherwise a new figure) and returns
 the Axes, so plots compose and can be restyled by the caller.
 """
+
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -15,7 +16,9 @@ def _axes(ax):
     return ax if ax is not None else plt.subplots()[1]
 
 
-def plot_wavefunction(x: np.ndarray, psi: np.ndarray, ax=None, label: str | None = None, show_phase: bool = False):
+def plot_wavefunction(
+    x: np.ndarray, psi: np.ndarray, ax=None, label: str | None = None, show_phase: bool = False
+):
     """
     Plot a wavefunction. Real states are drawn directly; complex states show
     |psi|^2 (and, with show_phase=True, Re/Im parts as thin lines).
@@ -35,7 +38,9 @@ def plot_wavefunction(x: np.ndarray, psi: np.ndarray, ax=None, label: str | None
     return ax
 
 
-def plot_probability_density(x: np.ndarray, psi: np.ndarray, ax=None, fill: bool = True, label: str | None = None):
+def plot_probability_density(
+    x: np.ndarray, psi: np.ndarray, ax=None, fill: bool = True, label: str | None = None
+):
     """Plot |psi(x)|^2, optionally shaded."""
     ax = _axes(ax)
     rho = np.abs(np.asarray(psi)) ** 2
@@ -47,7 +52,9 @@ def plot_probability_density(x: np.ndarray, psi: np.ndarray, ax=None, fill: bool
     return ax
 
 
-def energy_level_diagram(energies: np.ndarray, labels: list[str] | None = None, ax=None, unit: str = ""):
+def energy_level_diagram(
+    energies: np.ndarray, labels: list[str] | None = None, ax=None, unit: str = ""
+):
     """Horizontal-line level diagram, with an optional text label beside each level."""
     ax = _axes(ax)
     energies = np.asarray(energies, dtype=float)
@@ -93,7 +100,9 @@ def plot_states_in_potential(
     return ax
 
 
-def plot_radial_density(n_l_pairs: list[tuple[int, int]], r_max_bohr: float = 30.0, ax=None, Z: int = 1):
+def plot_radial_density(
+    n_l_pairs: list[tuple[int, int]], r_max_bohr: float = 30.0, ax=None, Z: int = 1
+):
     """Hydrogen radial densities r^2 |R_nl|^2 versus r in units of a0."""
     ax = _axes(ax)
     r = np.linspace(0, r_max_bohr, 2000)

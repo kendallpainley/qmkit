@@ -10,6 +10,7 @@ A trial energy is an eigenvalue when the integrated solution also vanishes
 one step beyond the far end of the grid. Same grid convention as
 `finite_difference`: interior points only, psi = 0 just outside each end.
 """
+
 import numpy as np
 from scipy.optimize import brentq
 
@@ -24,7 +25,7 @@ def numerov(k2: np.ndarray, h: float, psi0: float, psi1: float) -> np.ndarray:
     Integrate psi'' = -k2(x) psi on a uniform grid with step `h`, given the
     first two values psi0, psi1. Returns psi at every grid point of `k2`.
     """
-    f = 1 + h ** 2 * np.asarray(k2) / 12
+    f = 1 + h**2 * np.asarray(k2) / 12
     psi = np.empty(len(f))
     psi[0], psi[1] = psi0, psi1
     for n in range(1, len(f) - 1):
@@ -35,7 +36,7 @@ def numerov(k2: np.ndarray, h: float, psi0: float, psi1: float) -> np.ndarray:
 def _k2(energy: float, V: np.ndarray, mass: float, hbar: float) -> np.ndarray:
     # pad with the boundary points where psi must vanish
     Vp = np.concatenate(([V[0]], V, [V[-1]]))
-    return 2 * mass * (energy - Vp) / hbar ** 2
+    return 2 * mass * (energy - Vp) / hbar**2
 
 
 def _shoot(energy: float, V: np.ndarray, dx: float, mass: float, hbar: float) -> np.ndarray:
@@ -94,11 +95,18 @@ def solve(
     for E0, E1, m0, m1 in zip(trial[:-1], trial[1:], m[:-1], m[1:]):
         if m0 * m1 < 0:
             energies.append(
-                brentq(mismatch, E0, E1, args=(x, V, mass, hbar),
-                       xtol=ROOT_FINDER_TOLERANCE * max(abs(E0), abs(E1), 1e-300))
+                brentq(
+                    mismatch,
+                    E0,
+                    E1,
+                    args=(x, V, mass, hbar),
+                    xtol=ROOT_FINDER_TOLERANCE * max(abs(E0), abs(E1), 1e-300),
+                )
             )
             if len(energies) == n_states:
                 break
     energies = np.array(energies)
-    states = np.array([_eigenstate(E, V, dx, mass, hbar) for E in energies]).reshape(len(energies), len(x))
+    states = np.array([_eigenstate(E, V, dx, mass, hbar) for E in energies]).reshape(
+        len(energies), len(x)
+    )
     return energies, normalize_columns(states, dx)

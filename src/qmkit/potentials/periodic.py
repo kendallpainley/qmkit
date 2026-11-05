@@ -8,6 +8,7 @@ strength alpha (alpha > 0 repulsive). Bloch's theorem gives the dispersion
 
 and energies are allowed only where the right-hand side lies in [-1, 1].
 """
+
 import numpy as np
 
 from qmkit.constants import HBAR
@@ -40,7 +41,7 @@ def dispersion_rhs(
     """
     q = np.sqrt(2 * mass * np.asarray(energy, dtype=float)) / hbar
     qa = q * spacing
-    return np.cos(qa) + (mass * strength * spacing / hbar ** 2) * np.sinc(qa / np.pi)
+    return np.cos(qa) + (mass * strength * spacing / hbar**2) * np.sinc(qa / np.pi)
 
 
 def is_allowed(

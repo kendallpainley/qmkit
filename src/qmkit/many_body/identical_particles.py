@@ -12,8 +12,9 @@ and the exchange term shifts the mean square separation:
 
 so bosons bunch together and fermions are pushed apart.
 """
+
+from collections.abc import Callable
 from math import factorial
-from typing import Callable
 
 import numpy as np
 
@@ -52,7 +53,9 @@ def exchange_integral(psi_a: np.ndarray, psi_b: np.ndarray, x: np.ndarray, dx: f
     return complex(np.sum(np.conj(psi_a) * x * psi_b) * dx)
 
 
-def slater_determinant(orbitals: list[Callable[[float], complex]], positions: np.ndarray) -> complex:
+def slater_determinant(
+    orbitals: list[Callable[[float], complex]], positions: np.ndarray
+) -> complex:
     """
     N-fermion amplitude Psi(x_1..x_N) = det[phi_i(x_j)] / sqrt(N!) for N
     single-particle orbital functions evaluated at N particle coordinates.

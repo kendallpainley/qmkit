@@ -8,7 +8,8 @@ For a central potential the angular integrals reduce this to
     f(q) = -(2m / hbar^2 q) integral_0^inf r V(r) sin(q r) dr,   q = 2k sin(theta/2).
 Valid when the potential is weak compared with the kinetic energy.
 """
-from typing import Callable
+
+from collections.abc import Callable
 
 import numpy as np
 from scipy.integrate import quad, trapezoid
@@ -37,18 +38,20 @@ def central_amplitude(
     out = np.empty_like(q)
     for i, qi in enumerate(q):
         if qi == 0:
-            val, _ = quad(lambda r: r ** 2 * potential(r), 0, r_max, limit=400)
-            out[i] = -2 * mass / hbar ** 2 * val
+            val, _ = quad(lambda r: r**2 * potential(r), 0, r_max, limit=400)
+            out[i] = -2 * mass / hbar**2 * val
         else:
-            val, _ = quad(lambda r: r * potential(r) * np.sin(qi * r), 0, r_max, limit=400)
-            out[i] = -2 * mass / (hbar ** 2 * qi) * val
+            val, _ = quad(lambda r, qi=qi: r * potential(r) * np.sin(qi * r), 0, r_max, limit=400)
+            out[i] = -2 * mass / (hbar**2 * qi) * val
     return out
 
 
-def yukawa_amplitude(q: np.ndarray, strength: float, mu: float, mass: float, hbar: float = HBAR) -> np.ndarray:
+def yukawa_amplitude(
+    q: np.ndarray, strength: float, mu: float, mass: float, hbar: float = HBAR
+) -> np.ndarray:
     """Closed-form Born amplitude for V(r) = strength e^(-mu r) / r: f = -2 m strength / (hbar^2 (mu^2 + q^2))."""
     q = np.asarray(q, dtype=float)
-    return -2 * mass * strength / (hbar ** 2 * (mu ** 2 + q ** 2))
+    return -2 * mass * strength / (hbar**2 * (mu**2 + q**2))
 
 
 def rutherford_cross_section(
@@ -59,7 +62,7 @@ def rutherford_cross_section(
     (the mu -> 0 limit of Yukawa, coinciding with the exact classical result).
     """
     s2 = np.sin(np.asarray(theta) / 2) ** 2
-    return (mass * strength / (2 * hbar ** 2 * k ** 2 * s2)) ** 2
+    return (mass * strength / (2 * hbar**2 * k**2 * s2)) ** 2
 
 
 def differential_cross_section(amplitude: np.ndarray) -> np.ndarray:

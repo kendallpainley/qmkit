@@ -9,6 +9,7 @@ The rectangular-barrier formula is evaluated in the form
 with complex kappa, so a single expression covers E < V0 (sinh), E > V0
 (sinh -> sin, giving transmission resonances), and E = V0 (the limit).
 """
+
 import numpy as np
 
 from qmkit.constants import HBAR
@@ -45,8 +46,8 @@ def rectangular_barrier_transmission(
     z = np.sqrt((2 * mass * (height - energy)).astype(complex)) * width / hbar
     small = np.abs(z) < 1e-8
     sinhc = np.where(small, 1.0, np.sinh(np.where(small, 1.0, z)) / np.where(small, 1.0, z))
-    sinhc2 = np.real(sinhc ** 2)
-    return 1 / (1 + height ** 2 / (4 * energy) * (2 * mass * width ** 2 / hbar ** 2) * sinhc2)
+    sinhc2 = np.real(sinhc**2)
+    return 1 / (1 + height**2 / (4 * energy) * (2 * mass * width**2 / hbar**2) * sinhc2)
 
 
 def rectangular_barrier_reflection(

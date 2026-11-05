@@ -11,6 +11,7 @@ basis. `matrix_elements` builds V from grid wavefunctions; analytic bases
 (e.g. `harmonic_oscillator.position_matrix`) can be used directly.
 Results from a truncated basis are only as good as the truncation.
 """
+
 import numpy as np
 
 DEGENERACY_RTOL = 1e-9
@@ -35,7 +36,9 @@ def first_order_energies(V: np.ndarray) -> np.ndarray:
     return np.real(np.diag(V))
 
 
-def second_order_energy(E0: np.ndarray, V: np.ndarray, n: int, rtol: float = DEGENERACY_RTOL) -> float:
+def second_order_energy(
+    E0: np.ndarray, V: np.ndarray, n: int, rtol: float = DEGENERACY_RTOL
+) -> float:
     """
     E_n^(2) = sum over m not degenerate with n of |V_mn|^2 / (E_n - E_m).
     Raises if a degenerate partner couples to n (use degenerate theory then).
@@ -43,13 +46,19 @@ def second_order_energy(E0: np.ndarray, V: np.ndarray, n: int, rtol: float = DEG
     E0 = np.asarray(E0, dtype=float)
     degenerate = _degenerate_with(E0, n, rtol)
     couplings = np.abs(V[:, n]) ** 2
-    if np.any(couplings[degenerate & (np.arange(len(E0)) != n)] > 1e-24 * np.max(couplings, initial=1)):
-        raise ValueError(f"state {n} is coupled to a degenerate partner; use degenerate_first_order")
+    if np.any(
+        couplings[degenerate & (np.arange(len(E0)) != n)] > 1e-24 * np.max(couplings, initial=1)
+    ):
+        raise ValueError(
+            f"state {n} is coupled to a degenerate partner; use degenerate_first_order"
+        )
     others = ~degenerate
     return float(np.sum(couplings[others] / (E0[n] - E0[others])))
 
 
-def second_order_energies(E0: np.ndarray, V: np.ndarray, rtol: float = DEGENERACY_RTOL) -> np.ndarray:
+def second_order_energies(
+    E0: np.ndarray, V: np.ndarray, rtol: float = DEGENERACY_RTOL
+) -> np.ndarray:
     """`second_order_energy` for every state."""
     return np.array([second_order_energy(E0, V, n, rtol) for n in range(len(E0))])
 
