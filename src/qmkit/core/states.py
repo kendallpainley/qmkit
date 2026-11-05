@@ -30,3 +30,12 @@ def expectation_value(psi: np.ndarray, operator: np.ndarray, dx: float) -> compl
 def probability_density(psi: np.ndarray) -> np.ndarray:
     """Return |psi(x)|^2."""
     return np.abs(psi) ** 2
+
+
+def probability_current(psi: np.ndarray, dx: float, mass: float, hbar: float) -> np.ndarray:
+    """
+    Probability current J = (hbar / m) Im(psi* dpsi/dx), equivalent to
+    (hbar / 2mi)(psi* psi' - psi psi*'). Derivative by central differences.
+    """
+    dpsi = np.gradient(psi, dx)
+    return (hbar / mass) * np.imag(np.conj(psi) * dpsi)

@@ -1,7 +1,15 @@
 """
 Harmonic potential V(x) = 1/2 * m * omega^2 * x^2, plus an anharmonic (quartic-term) variant useful as a perturbation theory example.
-
-TODO: implement per docs/repository-design.md -> src/qmkit/potentials/harmonic.py
 """
+import numpy as np
 
-# TODO: add imports and implementations here.
+
+def harmonic(x: np.ndarray, mass: float, omega: float) -> np.ndarray:
+    """V(x) = 1/2 m omega^2 x^2."""
+    return 0.5 * mass * omega ** 2 * np.asarray(x) ** 2
+
+
+def anharmonic(x: np.ndarray, mass: float, omega: float, quartic: float) -> np.ndarray:
+    """V(x) = 1/2 m omega^2 x^2 + quartic * x^4."""
+    x = np.asarray(x)
+    return harmonic(x, mass, omega) + quartic * x ** 4

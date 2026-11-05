@@ -19,7 +19,8 @@ def finite_well(x: np.ndarray, length: float, depth: float) -> np.ndarray:
     """
     Finite square well: -depth inside [0, length], 0 outside.
 
-    TODO: implement. Confirm sign convention against
-    docs/math-reference.md -> analytic/finite_well.py.
+    Same sign convention as `qmkit.analytic.finite_well` (bound states have
+    -depth < E < 0); note that module centers the well on the origin.
     """
-    raise NotImplementedError("TODO: implement finite well potential")
+    x = np.asarray(x)
+    return np.where((x >= 0) & (x <= length), -depth, 0.0)

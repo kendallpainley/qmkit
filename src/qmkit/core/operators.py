@@ -29,7 +29,28 @@ def momentum_operator_matrix(x_grid: np.ndarray, hbar: float) -> np.ndarray:
     on a uniform position-space grid `x_grid`, using a central-difference
     stencil with one-sided differences at the boundaries.
 
-    TODO: implement. See docs/math-reference.md -> numerical/finite_difference.py
-    for the analogous second-derivative construction to mirror.
+    The one-sided boundary rows make the matrix slightly non-Hermitian; it is
+    exact in the interior, so use it on states that vanish near the edges.
     """
-    raise NotImplementedError("TODO: implement finite-difference momentum operator")
+    n = len(x_grid)
+    dx = x_grid[1] - x_grid[0]
+    D = (np.diag(np.ones(n - 1), 1) - np.diag(np.ones(n - 1), -1)) / (2 * dx)
+    D[0, :2] = [-1 / dx, 1 / dx]
+    D[-1, -2:] = [-1 / dx, 1 / dx]
+    return -1j * hbar * D
+
+
+def position_operator_matrix(x_grid: np.ndarray) -> np.ndarray:
+    """Diagonal matrix representation of x_hat on a position-space grid."""
+    return np.diag(np.asarray(x_grid, dtype=float))
+
+
+def uncertainty(psi: np.ndarray, A: np.ndarray, dx: float) -> float:
+    """
+    Standard deviation Delta_A = sqrt(<A^2> - <A>^2) of a Hermitian operator
+    matrix `A` in the discretized state `psi` (assumed normalized).
+    """
+    Apsi = A @ psi
+    mean = np.real(np.sum(np.conj(psi) * Apsi) * dx)
+    mean_sq = np.real(np.sum(np.conj(Apsi) * Apsi) * dx)
+    return float(np.sqrt(max(mean_sq - mean ** 2, 0.0)))
