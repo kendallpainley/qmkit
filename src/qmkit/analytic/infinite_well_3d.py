@@ -14,12 +14,14 @@ from qmkit.analytic import infinite_well
 from qmkit.constants import HBAR
 
 
-def energy(nx: int, ny: int, nz: int, lengths: tuple[float, float, float], mass: float) -> float:
+def energy(
+    nx: int, ny: int, nz: int, lengths: tuple[float, float, float], mass: float, hbar: float = HBAR
+) -> float:
     """Energy of state (nx, ny, nz), each quantum number >= 1."""
     if min(nx, ny, nz) < 1:
         raise ValueError("quantum numbers must be positive integers (>= 1)")
     Lx, Ly, Lz = lengths
-    return (HBAR ** 2 * np.pi ** 2 / (2 * mass)) * (nx ** 2 / Lx ** 2 + ny ** 2 / Ly ** 2 + nz ** 2 / Lz ** 2)
+    return (hbar ** 2 * np.pi ** 2 / (2 * mass)) * (nx ** 2 / Lx ** 2 + ny ** 2 / Ly ** 2 + nz ** 2 / Lz ** 2)
 
 
 def wavefunction(
@@ -34,7 +36,7 @@ def wavefunction(
 
 
 def energy_levels(
-    lengths: tuple[float, float, float], mass: float, n_max: int = 6, rtol: float = 1e-9
+    lengths: tuple[float, float, float], mass: float, n_max: int = 6, rtol: float = 1e-9, hbar: float = HBAR
 ) -> list[tuple[float, list[tuple[int, int, int]]]]:
     """
     Distinct energy levels from all (nx, ny, nz) with each n <= n_max, as a
@@ -45,12 +47,12 @@ def energy_levels(
     returned, so every listed degeneracy is complete.
     """
     cutoff = min(
-        energy(n_max + 1, 1, 1, lengths, mass),
-        energy(1, n_max + 1, 1, lengths, mass),
-        energy(1, 1, n_max + 1, lengths, mass),
+        energy(n_max + 1, 1, 1, lengths, mass, hbar),
+        energy(1, n_max + 1, 1, lengths, mass, hbar),
+        energy(1, 1, n_max + 1, lengths, mass, hbar),
     )
     states = sorted(
-        (energy(*n, lengths, mass), n)
+        (energy(*n, lengths, mass, hbar), n)
         for n in itertools.product(range(1, n_max + 1), repeat=3)
     )
     levels: list[tuple[float, list[tuple[int, int, int]]]] = []

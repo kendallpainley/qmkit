@@ -36,8 +36,8 @@ def constant_perturbation_probability(
     P(t) = |V_fi|^2 / hbar^2 * sin^2(omega t / 2) / (omega / 2)^2.
     """
     t = np.asarray(t, dtype=float)
-    half = omega_fi / 2
-    sinc_term = t ** 2 if half == 0 else (np.sin(half * t) / half) ** 2
+    # sin^2(w t / 2) / (w / 2)^2 = t^2 sinc^2(w t / 2 pi); smooth through w = 0, vectorized over t and w
+    sinc_term = t ** 2 * np.sinc(np.asarray(omega_fi) * t / (2 * np.pi)) ** 2
     return abs(coupling) ** 2 / hbar ** 2 * sinc_term
 
 

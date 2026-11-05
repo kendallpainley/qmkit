@@ -14,11 +14,11 @@ import numpy as np
 from qmkit.constants import HBAR
 
 
-def energy(n: int, length: float, mass: float) -> float:
+def energy(n: int, length: float, mass: float, hbar: float = HBAR) -> float:
     """Energy eigenvalue E_n for quantum number n (n = 1, 2, 3, ...)."""
     if n < 1:
         raise ValueError("n must be a positive integer (n >= 1)")
-    return (n ** 2 * np.pi ** 2 * HBAR ** 2) / (2 * mass * length ** 2)
+    return (n ** 2 * np.pi ** 2 * hbar ** 2) / (2 * mass * length ** 2)
 
 
 def wavefunction(x: np.ndarray, n: int, length: float) -> np.ndarray:
@@ -28,7 +28,7 @@ def wavefunction(x: np.ndarray, n: int, length: float) -> np.ndarray:
 
 
 def superposition(
-    x: np.ndarray, t: float, coeffs: dict, length: float, mass: float
+    x: np.ndarray, t: float, coeffs: dict, length: float, mass: float, hbar: float = HBAR
 ) -> np.ndarray:
     """
     Time-dependent superposition state:
@@ -41,8 +41,8 @@ def superposition(
     """
     psi_t = np.zeros_like(x, dtype=complex)
     for n, c_n in coeffs.items():
-        E_n = energy(n, length, mass)
-        psi_t += c_n * wavefunction(x, n, length) * np.exp(-1j * E_n * t / HBAR)
+        E_n = energy(n, length, mass, hbar)
+        psi_t += c_n * wavefunction(x, n, length) * np.exp(-1j * E_n * t / hbar)
     return psi_t
 
 

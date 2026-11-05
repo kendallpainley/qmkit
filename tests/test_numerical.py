@@ -70,14 +70,21 @@ def test_shooting_method_is_more_accurate_than_finite_difference():
 def test_numerical_solvers_reproduce_finite_well():
     width, depth = 2.0, 12.5
     exact, _ = finite_well.bound_states(width, depth, 1.0, 1.0)
-    # potentials.finite_well spans [0, width]; shift the grid so it is centered
-    x, _ = interior_grid(-8, 8, 3000)
-    V = finite_well_potential(x + width / 2, width, depth)
+    # cell-averaged walls (each edge cell gets the fraction of it inside the well);
+    # a sharp wall on the grid would limit both methods to O(dx)
+    x, dx = interior_grid(-8, 8, 3000)
+    V = -depth * np.clip((width / 2 - np.abs(x)) / dx + 0.5, 0, 1)
     E_fd, _ = finite_difference.solve(x, V, 1.0, n_states=len(exact), hbar=1.0)
     E_sh, _ = shooting_method.solve(x, V, 1.0, n_states=len(exact), hbar=1.0, e_max=0.0)
-    # the discontinuous wall limits both methods to O(dx) accuracy
-    assert E_fd == pytest.approx(exact, abs=5e-3 * depth)
-    assert E_sh == pytest.approx(exact, abs=5e-3 * depth)
+    assert E_fd == pytest.approx(exact, abs=1e-3)
+    assert E_sh == pytest.approx(exact, abs=1e-3)
+
+
+def test_finite_well_potential_matches_centered_well():
+    width, depth = 2.0, 12.5
+    x = np.array([-1.5, -0.9, 0.0, 0.9, 1.5])
+    # potentials.finite_well spans [0, width]; shifting by width/2 centers it
+    assert finite_well_potential(x + width / 2, width, depth) == pytest.approx([0, -depth, -depth, -depth, 0])
 
 
 # --- time evolution ---
