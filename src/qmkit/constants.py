@@ -18,3 +18,5 @@ RYDBERG_ENERGY_EV = _c.physical_constants[
     "Rydberg constant times hc in eV"
 ][0]                            # eV
 ELECTRON_VOLT = _c.eV           # J per eV, for unit conversion
+BOLTZMANN = _c.k                # J/K
+ATOMIC_MASS_UNIT = _c.atomic_mass  # kg

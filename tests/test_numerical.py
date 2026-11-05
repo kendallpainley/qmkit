@@ -78,3 +78,55 @@ def test_numerical_solvers_reproduce_finite_well():
     # the discontinuous wall limits both methods to O(dx) accuracy
     assert E_fd == pytest.approx(exact, abs=5e-3 * depth)
     assert E_sh == pytest.approx(exact, abs=5e-3 * depth)
+
+
+# --- time evolution ---
+
+from qmkit.numerical import time_evolution as te
+from qmkit.numerical.utils import uniform_grid
+
+
+def test_free_packet_spreading_split_step():
+    x, dx = uniform_grid(-60, 60, 4096)
+    sigma, p0 = 1.0, 2.0
+    psi0 = te.gaussian_wavepacket(x, -10, sigma, p0, hbar=1.0)
+    times, psi_t = te.split_step(psi0, x, np.zeros_like(x), 1.0, 0.01, 500, hbar=1.0, save_every=500)
+    psi = psi_t[-1]
+    prob = np.abs(psi) ** 2 * dx
+    mean = np.sum(x * prob)
+    width = np.sqrt(np.sum(x ** 2 * prob) - mean ** 2)
+    assert te.norm(psi, dx) == pytest.approx(1.0, abs=1e-10)
+    assert mean == pytest.approx(-10 + p0 * times[-1], abs=1e-6)
+    assert width == pytest.approx(te.free_gaussian_width(times[-1], sigma, 1.0, hbar=1.0), rel=1e-6)
+
+
+def test_crank_nicolson_conserves_norm_and_matches_split_step():
+    x, dx = uniform_grid(-40, 40, 4096)
+    V = harmonic(x, 1.0, 1.0)
+    psi0 = te.gaussian_wavepacket(x, 2.0, 0.8, 0.0, hbar=1.0)
+    _, cn = te.crank_nicolson(psi0, x, V, 1.0, 0.002, 1000, hbar=1.0, save_every=1000)
+    _, ss = te.split_step(psi0, x, V, 1.0, 0.002, 1000, hbar=1.0, save_every=1000)
+    assert te.norm(cn[-1], dx) == pytest.approx(te.norm(psi0, dx), abs=1e-10)
+    # remaining difference is the O(dx^2) error of the finite-difference H in Crank-Nicolson
+    assert np.abs(cn[-1]) ** 2 == pytest.approx(np.abs(ss[-1]) ** 2, abs=1e-3)
+
+
+def test_oscillator_packet_follows_classical_motion():
+    # Ehrenfest: in a harmonic well <x>(t) = x0 cos(t) exactly
+    x, dx = uniform_grid(-20, 20, 1024)
+    V = harmonic(x, 1.0, 1.0)
+    psi0 = te.gaussian_wavepacket(x, 3.0, 1 / np.sqrt(2), 0.0, hbar=1.0)
+    times, psi_t = te.split_step(psi0, x, V, 1.0, 0.005, 800, hbar=1.0, save_every=100)
+    mean_x = np.sum(x * np.abs(psi_t) ** 2, axis=1) * dx
+    assert mean_x == pytest.approx(3.0 * np.cos(times), abs=1e-4)
+
+
+def test_eigenbasis_evolution_matches_crank_nicolson():
+    x, dx = interior_grid(-10, 10, 800)
+    V = harmonic(x, 1.0, 1.0)
+    E, states = finite_difference.solve(x, V, 1.0, n_states=60, hbar=1.0)
+    psi0 = te.gaussian_wavepacket(x, 1.5, 0.7, 0.5, hbar=1.0)
+    exact = te.evolve_in_eigenbasis(psi0, E, states, dx, np.array([0.0, 2.0]), hbar=1.0)
+    _, cn = te.crank_nicolson(psi0, x, V, 1.0, 0.001, 2000, hbar=1.0, save_every=2000)
+    assert exact[0] == pytest.approx(psi0, abs=1e-8)
+    assert cn[-1] == pytest.approx(exact[-1], abs=1e-3)
