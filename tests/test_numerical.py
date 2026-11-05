@@ -130,3 +130,59 @@ def test_eigenbasis_evolution_matches_crank_nicolson():
     _, cn = te.crank_nicolson(psi0, x, V, 1.0, 0.001, 2000, hbar=1.0, save_every=2000)
     assert exact[0] == pytest.approx(psi0, abs=1e-8)
     assert cn[-1] == pytest.approx(exact[-1], abs=1e-3)
+
+
+# --- variational / Rayleigh-Ritz ---
+
+from qmkit.numerical import spectral_methods, variational
+
+
+def test_variational_gaussian_bounds_quartic_ground_state():
+    # H = p^2/2 + x^4; exact E0 = 0.667986, best Gaussian gives 0.681420
+    x, _ = interior_grid(-6, 6, 4000)
+    E, (a,) = variational.optimize(lambda x, a: np.exp(-a * x ** 2), [1.0], x, x ** 4, 1.0, hbar=1.0)
+    assert E > 0.667986
+    assert E == pytest.approx(0.681420, rel=1e-4)
+    # E(a) = a/2 + 3/(16 a^2) is minimized at a = (3/4)^(1/3)
+    assert a == pytest.approx(0.75 ** (1 / 3), rel=1e-3)
+
+
+def test_rayleigh_ritz_box_basis_gives_converging_upper_bounds():
+    # oscillator approximated in a basis of infinite-well states on [-L/2, L/2]
+    L = 12.0
+    x, _ = interior_grid(-L / 2, L / 2, 3000)
+    V = harmonic(x, 1.0, 1.0)
+    previous = np.inf
+    for n_basis in (6, 12, 24):
+        basis = np.array([infinite_well.wavefunction(x + L / 2, n, L) for n in range(1, n_basis + 1)])
+        E, _ = variational.rayleigh_ritz(basis, x, V, 1.0, hbar=1.0)
+        # an upper bound up to the O(dx^2) error of the gradient-based kinetic term
+        assert E[0] >= 0.5 - 1e-5
+        assert E[0] <= previous
+        previous = E[0]
+    assert previous == pytest.approx(0.5, abs=1e-5)
+
+
+def test_sinc_dvr_converges_much_faster_than_finite_difference():
+    x, _ = interior_grid(-8, 8, 100)
+    V = harmonic(x, 1.0, 1.0)
+    E_dvr, states = spectral_methods.sinc_dvr(x, V, 1.0, n_states=5, hbar=1.0)
+    E_fd, _ = finite_difference.solve(x, V, 1.0, n_states=5, hbar=1.0)
+    exact = np.arange(5) + 0.5
+    assert E_dvr == pytest.approx(exact, abs=1e-8)
+    assert np.max(np.abs(E_fd - exact)) > 1e-3
+    assert np.sum(states[0] ** 2) * (x[1] - x[0]) == pytest.approx(1.0)
+
+
+def test_oscillator_basis_reproduces_anharmonic_levels():
+    lam = 0.1
+    E_ho, _ = spectral_methods.oscillator_basis_solve(lambda x: 0.5 * x ** 2 + lam * x ** 4, 60, 1.0, 1.0, n_states=4, hbar=1.0)
+    x, _ = interior_grid(-8, 8, 200)
+    E_dvr, _ = spectral_methods.sinc_dvr(x, 0.5 * x ** 2 + lam * x ** 4, 1.0, n_states=4, hbar=1.0)
+    assert E_ho == pytest.approx(E_dvr, abs=1e-8)
+    assert E_ho[0] == pytest.approx(0.559146327, abs=1e-8)  # known value for lambda = 0.1
+
+
+def test_oscillator_basis_is_exact_for_pure_oscillator():
+    E, vecs = spectral_methods.oscillator_basis_solve(lambda x: 0.5 * x ** 2, 10, 1.0, 1.0, n_states=10, hbar=1.0)
+    assert E == pytest.approx(np.arange(10) + 0.5)
