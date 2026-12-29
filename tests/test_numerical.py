@@ -10,6 +10,7 @@ from qmkit.analytic import finite_well, infinite_well
 from qmkit.analytic import harmonic_oscillator as ho
 from qmkit.constants import ELECTRON_MASS
 from qmkit.numerical import finite_difference, shooting_method
+from qmkit.numerical.spectral_methods import sinc_dvr
 from qmkit.numerical.utils import interior_grid
 from qmkit.potentials.harmonic import harmonic
 from qmkit.potentials.square_well import finite_well as finite_well_potential
@@ -67,6 +68,80 @@ def test_shooting_method_is_more_accurate_than_finite_difference():
     E_sh, _ = shooting_method.solve(x, V, 1.0, n_states=3, hbar=1.0)
     exact = np.arange(3) + 0.5
     assert np.max(np.abs(E_sh - exact)) < np.max(np.abs(E_fd - exact)) / 50
+
+
+def test_shooting_method_wide_grid_does_not_lose_levels():
+    # the trial solution grows by ~exp(800) across the forbidden regions here
+    x, dx = interior_grid(-40, 40, 4000)
+    E, states = shooting_method.solve(x, harmonic(x, 1.0, 1.0), 1.0, n_states=4, hbar=1.0)
+    assert E == pytest.approx(np.arange(4) + 0.5, rel=1e-6)
+    for n, psi in enumerate(states):
+        exact = ho.wavefunction(x, n, 1.0, 1.0, hbar=1.0)
+        assert abs(np.sum(psi * exact) * dx) == pytest.approx(1.0, abs=1e-8)
+
+
+def test_shooting_method_finds_closely_spaced_levels():
+    # double well: tunneling splits each pair of levels by far less than the pair spacing
+    x, dx = interior_grid(-6, 6, 1200)
+    V = (x**2 - 6.25) ** 2 / 3
+    E, states = shooting_method.solve(x, V, 1.0, n_states=6, hbar=1.0)
+    E_dvr, _ = sinc_dvr(x[::4], V[::4], 1.0, n_states=6, hbar=1.0)
+    assert E == pytest.approx(E_dvr, abs=1e-6)
+    assert 0 < E[1] - E[0] < 0.01
+    assert states @ states.T * dx == pytest.approx(np.eye(6), abs=1e-6)
+
+
+@pytest.mark.filterwarnings("error")
+def test_shooting_method_infinite_well():
+    # a flat potential has no level below max(V); the walls are the grid ends
+    x, _ = interior_grid(0, 1, 300)
+    E, states = shooting_method.solve(x, np.zeros_like(x), 1.0, n_states=4, hbar=1.0)
+    exact = [infinite_well.energy(n, 1.0, 1.0, hbar=1.0) for n in (1, 2, 3, 4)]
+    assert E == pytest.approx(exact, rel=1e-6)
+    for n, psi in enumerate(states, start=1):
+        assert psi == pytest.approx(infinite_well.wavefunction(x, n, 1.0), abs=1e-5)
+
+
+def test_shooting_method_si_units():
+    omega = 1e15
+    ell = ho.characteristic_length(ELECTRON_MASS, omega)
+    x, _ = interior_grid(-8 * ell, 8 * ell, 1600)
+    E, states = shooting_method.solve(x, harmonic(x, ELECTRON_MASS, omega), ELECTRON_MASS, 4)
+    exact = np.array([ho.energy(n, omega) for n in range(4)])
+    assert E / exact == pytest.approx(np.ones(4), rel=1e-6)
+    psi0 = ho.wavefunction(x, 0, ELECTRON_MASS, omega)
+    assert states[0] / psi0.max() == pytest.approx(psi0 / psi0.max(), abs=1e-5)
+
+
+def test_shooting_method_e_max_limits_levels():
+    x, _ = interior_grid(-8, 8, 800)
+    V = harmonic(x, 1.0, 1.0)
+    E, states = shooting_method.solve(x, V, 1.0, n_states=10, hbar=1.0, e_max=3.0)
+    assert E == pytest.approx([0.5, 1.5, 2.5], rel=1e-6)
+    assert states.shape == (3, len(x))
+    E, states = shooting_method.solve(x, V, 1.0, n_states=10, hbar=1.0, e_max=0.1)
+    assert E.shape == (0,) and states.shape == (0, len(x))
+
+
+def test_shooting_method_mismatch_changes_sign_at_levels():
+    x, _ = interior_grid(-40, 40, 4000)
+    V = harmonic(x, 1.0, 1.0)
+    signs = [np.sign(shooting_method.mismatch(E, x, V, 1.0, 1.0)) for E in (0.4, 0.6, 1.4, 1.6)]
+    assert signs == [1, -1, -1, 1]
+
+
+def test_shooting_method_warns_when_states_cannot_be_separated():
+    x, _ = interior_grid(-10, 10, 1000)
+    V = 0.5 * (np.abs(x) - 6) ** 2  # splitting ~ exp(-36), below floating-point resolution
+    with pytest.warns(RuntimeWarning, match="nearly degenerate"):
+        E, _ = shooting_method.solve(x, V, 1.0, n_states=2, hbar=1.0)
+    assert E == pytest.approx([0.5, 0.5], abs=1e-4)
+
+
+def test_shooting_method_rejects_too_coarse_grid():
+    x, _ = interior_grid(-10, 10, 50)
+    with pytest.raises(ValueError, match="too coarse"):
+        shooting_method.solve(x, 100 * x**2, 1.0, hbar=1.0)
 
 
 def test_numerical_solvers_reproduce_finite_well():
